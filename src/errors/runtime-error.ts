@@ -1,4 +1,4 @@
-import type { Marker } from '../lexer/token.js';
+import type { Marker } from './marker.js';
 
 // Thrown for a 'nature is runtime' crash (design.md §9): overflow, division
 // by zero, index out of bounds, and the like. Carries a Marker so the CLI can

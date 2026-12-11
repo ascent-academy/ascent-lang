@@ -1,4 +1,5 @@
-import type { Token, Marker } from '../lexer/token.js';
+import type { Token } from '../lexer/token.js';
+import type { Marker } from '../errors/marker.js';
 import { Lexer } from '../lexer/index.js';
 import type { Program, Statement } from './ast.js';
 import { TokenStream } from './token-stream.js';

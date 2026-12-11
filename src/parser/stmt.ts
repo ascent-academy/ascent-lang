@@ -39,7 +39,7 @@ function parseCond(ts: TokenStream): Expr | null {
     return null;
   }
 
-  if (ts.expect('RPAREN', 'S0001', [{ key: 'opener', span: open.span }]) === null) return null;
+  if (ts.expect('RPAREN', 'S0001', [{ role: 'opener', span: open.span }]) === null) return null;
 
   return cond;
 }

@@ -25,7 +25,7 @@ export interface Example {
 // contain {found}. If the checker doesn't supply a span for this key (e.g. the
 // declaration has no source location), the label is simply dropped.
 export interface RelatedLabel {
-  key: string;
+  role: string;
   label: string;
 }
 
@@ -61,7 +61,7 @@ export interface ErrorEntry {
   explanation?: string;
   fix?: Fix;
   example?: Example;
-  // Labels for supporting spans, keyed to the RelatedMarkers the checker emits.
+  // Labels for supporting spans, matched by role to the RelatedMarkers the checker emits.
   related?: RelatedLabel[];
   variants?: Variant[];
   retired?: boolean;

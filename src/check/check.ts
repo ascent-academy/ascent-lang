@@ -32,7 +32,7 @@ import { synth, joinElementTypes } from './synth.js';
 // only the diagnostic's prose.
 export const check = (
   expr: Expr, expected: AscentType, env: TypeEnv, diagnostics: Diagnostics,
-  related: { key: string; span: Span }[] = [],
+  related: { role: string; span: Span }[] = [],
   code = 'T0001',
 ): TypedExpr => {
   if (expr.kind === 'list' && expr.elements.length === 0 && expected.kind === 'List') {

@@ -105,8 +105,8 @@ export const inferIf = (expr: If, env: TypeEnv, diagnostics: Diagnostics): Typed
       code: 'T0010', span: expr.span,
       data: { then: typeToString(typedThen.type), else: typeToString(typedElse.type) },
       related: [
-        { key: 'then', span: typedThen.span },
-        { key: 'else', span: typedElse.span },
+        { role: 'then', span: typedThen.span },
+        { role: 'else', span: typedElse.span },
       ],
     });
   }
@@ -250,7 +250,7 @@ export const inferMatch = (expr: Match, env: TypeEnv, diagnostics: Diagnostics):
         diagnostics.error({
           code: 'T0029', span: pat.span,
           data: { expected: typeToString(subjectType), actual: `a Result ('${pat.tag}')` },
-          related: [{ key: 'subject', span: expr.subject.span }],
+          related: [{ role: 'subject', span: expr.subject.span }],
         });
       }
     } else if (pat.kind === 'variantPattern' && (pat.tag === 'Pair' || pat.tag === 'Entry')) {
@@ -287,7 +287,7 @@ export const inferMatch = (expr: Match, env: TypeEnv, diagnostics: Diagnostics):
         diagnostics.error({
           code: 'T0029', span: pat.span,
           data: { expected: typeToString(subjectType), actual: `a ${pat.tag}` },
-          related: [{ key: 'subject', span: expr.subject.span }],
+          related: [{ role: 'subject', span: expr.subject.span }],
         });
       }
     } else if (pat.kind === 'variantPattern') {
@@ -331,7 +331,7 @@ export const inferMatch = (expr: Match, env: TypeEnv, diagnostics: Diagnostics):
     // dead — this one check also enforces "at most one catch-all" (a second is
     // just an arm after the first).
     if (catchAllSpan !== null) {
-      diagnostics.error({ code: 'T0033', span: arm.span, related: [{ key: 'shadow', span: catchAllSpan }] });
+      diagnostics.error({ code: 'T0033', span: arm.span, related: [{ role: 'shadow', span: catchAllSpan }] });
       continue;
     }
 
@@ -355,14 +355,14 @@ export const inferMatch = (expr: Match, env: TypeEnv, diagnostics: Diagnostics):
     // what it covers.
     if (pat.kind === 'nonePattern') {
       if (noneSpan !== null) {
-        diagnostics.error({ code: 'T0033', span: arm.span, related: [{ key: 'shadow', span: noneSpan }] });
+        diagnostics.error({ code: 'T0033', span: arm.span, related: [{ role: 'shadow', span: noneSpan }] });
         continue;
       }
       noneSpan = arm.span;
     } else {
       const firstSpan = seen.get(key!);
       if (firstSpan !== undefined) {
-        diagnostics.error({ code: 'T0033', span: arm.span, related: [{ key: 'shadow', span: firstSpan }] });
+        diagnostics.error({ code: 'T0033', span: arm.span, related: [{ role: 'shadow', span: firstSpan }] });
         continue;
       }
       seen.set(key!, arm.span);
@@ -375,7 +375,7 @@ export const inferMatch = (expr: Match, env: TypeEnv, diagnostics: Diagnostics):
       diagnostics.error({
         code: 'T0029', span: pat.span,
         data: { expected: typeToString(subjectType), actual: typeToString(patternType) },
-        related: [{ key: 'subject', span: expr.subject.span }],
+        related: [{ role: 'subject', span: expr.subject.span }],
       });
     }
 
@@ -426,7 +426,7 @@ export const inferMatch = (expr: Match, env: TypeEnv, diagnostics: Diagnostics):
         diagnostics.error({
           code: 'T0032', span: expr.span,
           data: { first: typeToString(type), other: typeToString(arm.type) },
-          related: [{ key: 'arm', span: arm.span }],
+          related: [{ role: 'arm', span: arm.span }],
         });
         type = INVALID_TYPE;
         break;
@@ -616,7 +616,7 @@ const inferRecordBinding = (
   // surface, but demand nothing of it (Invalid absorbs the comparison).
   const typedInit = isInvalidType(recordType)
     ? synth(stmt.init, env, diagnostics)
-    : check(stmt.init, recordType, env, diagnostics, [{ key: 'annotation', span: target.typeNameSpan }]);
+    : check(stmt.init, recordType, env, diagnostics, [{ role: 'annotation', span: target.typeNameSpan }]);
 
   return {
     kind: stmt.kind,
@@ -666,7 +666,7 @@ export const inferStmt = (stmt: Statement, env: TypeEnv, diagnostics: Diagnostic
         // (agenda/typechecker-refactor.md Phase 5's "quality lever": prefer
         // a real, declared type over Invalid so the failure stops here
         // instead of freezing every later use of the slot at Invalid too).
-        typedInit = check(stmt.init, annotation, env, diagnostics, [{ key: 'annotation', span: stmt.typeAnnotation!.span }]);
+        typedInit = check(stmt.init, annotation, env, diagnostics, [{ role: 'annotation', span: stmt.typeAnnotation!.span }]);
         slotType = annotation;
       } else {
         typedInit = synth(stmt.init, env, diagnostics);
@@ -737,7 +737,7 @@ export const inferStmt = (stmt: Statement, env: TypeEnv, diagnostics: Diagnostic
       } else {
         const existing = env.getType(stmt.name);
         if (existing !== null) {
-          diagnostics.error({ code: 'N0006', span: stmt.nameSpan, related: [{ key: 'declaration', span: existing.declSpan }] });
+          diagnostics.error({ code: 'N0006', span: stmt.nameSpan, related: [{ role: 'declaration', span: existing.declSpan }] });
         }
       }
 
@@ -752,7 +752,7 @@ export const inferStmt = (stmt: Statement, env: TypeEnv, diagnostics: Diagnostic
       for (const variant of stmt.variants) {
         const firstTag = tagSeen.get(variant.tag);
         if (firstTag !== undefined) {
-          diagnostics.error({ code: 'N0009', span: variant.tagSpan, data: { tag: variant.tag }, related: [{ key: 'declaration', span: firstTag.tagSpan }] });
+          diagnostics.error({ code: 'N0009', span: variant.tagSpan, data: { tag: variant.tag }, related: [{ role: 'declaration', span: firstTag.tagSpan }] });
           continue;
         }
         tagSeen.set(variant.tag, variant);
@@ -765,7 +765,7 @@ export const inferStmt = (stmt: Statement, env: TypeEnv, diagnostics: Diagnostic
           } else {
             const owner = env.getConstructor(variant.tag);
             if (owner !== null && owner.info.name !== stmt.name) {
-              diagnostics.error({ code: 'N0010', span: variant.tagSpan, data: { tag: variant.tag, owner: owner.info.name }, related: [{ key: 'declaration', span: owner.info.declSpan }] });
+              diagnostics.error({ code: 'N0010', span: variant.tagSpan, data: { tag: variant.tag, owner: owner.info.name }, related: [{ role: 'declaration', span: owner.info.declSpan }] });
             }
           }
         }
@@ -785,7 +785,7 @@ export const inferStmt = (stmt: Statement, env: TypeEnv, diagnostics: Diagnostic
         for (const field of variant.fields) {
           const first = seen.get(field.name);
           if (first !== undefined) {
-            diagnostics.error({ code: 'N0007', span: field.nameSpan, data: { name: field.name }, related: [{ key: 'declaration', span: first.nameSpan }] });
+            diagnostics.error({ code: 'N0007', span: field.nameSpan, data: { name: field.name }, related: [{ role: 'declaration', span: first.nameSpan }] });
             continue;
           }
           seen.set(field.name, field);
@@ -816,13 +816,13 @@ export const inferStmt = (stmt: Statement, env: TypeEnv, diagnostics: Diagnostic
         // Point back at the 'fix' declaration ("created with 'fix' here"),
         // which always has a source location.
         const related = binding.declSpan !== null
-          ? [{ key: 'declaration', span: binding.declSpan }]
+          ? [{ role: 'declaration', span: binding.declSpan }]
           : [];
         diagnostics.error({ code: 'N0002', span: stmt.nameSpan, related });
       }
       const typedValue = synth(stmt.value, env, diagnostics);
       if (binding !== null && !isAssignableTo(typedValue.type, binding.ty)) {
-        const related = binding.declSpan !== null ? [{ key: 'declaration', span: binding.declSpan }] : [];
+        const related = binding.declSpan !== null ? [{ role: 'declaration', span: binding.declSpan }] : [];
         diagnostics.error({
           code: 'T0001', span: stmt.value.span,
           data: { expected: typeToString(binding.ty), actual: typeToString(typedValue.type) },
@@ -892,7 +892,7 @@ export const inferStmt = (stmt: Statement, env: TypeEnv, diagnostics: Diagnostic
           diagnostics.error({
             code: 'T0001', span: stmt.iterable.span,
             data: { expected: typeToString(recordType), actual: typeToString(elemType) },
-            related: [{ key: 'annotation', span: stmt.target.typeNameSpan }],
+            related: [{ role: 'annotation', span: stmt.target.typeNameSpan }],
           });
         }
         target = { kind: 'record', typeName: stmt.target.typeName, fields: typedFields };

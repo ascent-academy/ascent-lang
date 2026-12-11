@@ -63,7 +63,7 @@ function parsePostfixType(ts: TokenStream): TypeExpr | null {
     ts.advance(); // consume '('
     const inner = parseTypeExpr(ts);
     if (inner === null) return null;
-    if (ts.expect('RPAREN', 'S0001', [{ key: 'opener', span: tok.span }]) === null) return null;
+    if (ts.expect('RPAREN', 'S0001', [{ role: 'opener', span: tok.span }]) === null) return null;
     base = inner;
   } else if (tok.kind === 'DONE_LIT') {
     // 'Done' is the unit *type* here (a function's return type when it produces

@@ -1,4 +1,5 @@
-import type { Position, Span, Marker } from './token.js';
+import type { Position, Span } from './token.js';
+import type { Marker } from '../errors/marker.js';
 import type { Token, TokenKind } from './token.js';
 import { isDigit, isAlpha, isAlphaNum, isWhitespace } from './chars.js';
 import { Cursor } from './cursor.js';

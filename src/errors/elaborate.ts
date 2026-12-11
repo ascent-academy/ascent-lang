@@ -1,6 +1,7 @@
 import { byCode } from './index.js';
 import type { Category, Example, When } from './types.js';
-import type { Marker, Span } from '../lexer/token.js';
+import type { Span } from '../lexer/token.js';
+import type { Marker } from './marker.js';
 
 export interface ResolvedFix {
   title: string;
@@ -60,11 +61,11 @@ export function elaborate(marker: Marker, source: string): Diagnostic {
   const fixSpec = variant?.fix ?? entry.fix ?? null;
 
   // Pair each YAML related-label with the span the checker emitted under the
-  // same key. A label with no matching span (the declaration had no source
+  // same role. A label with no matching span (the declaration had no source
   // location) is dropped; a span with no label is ignored.
   const related: LabeledSpan[] = [];
   for (const label of entry.related ?? []) {
-    const match = marker.related?.find(r => r.key === label.key) ?? null;
+    const match = marker.related?.find(r => r.role === label.role) ?? null;
     if (match !== null) {
       related.push({ span: match.span, label: fill(label.label, found, data) });
     }

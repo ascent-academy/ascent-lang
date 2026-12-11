@@ -301,7 +301,7 @@ function parseIndex(ts: TokenStream, list: Expr): Expr | null {
   const index = parseExpr(ts);
   if (index === null) return null;
 
-  const rbracket = ts.expect('RBRACKET', 'S0003', [{ key: 'opener', span: openBracket.span }]);
+  const rbracket = ts.expect('RBRACKET', 'S0003', [{ role: 'opener', span: openBracket.span }]);
   if (rbracket === null) return null;
 
   return {
@@ -401,7 +401,7 @@ function parseAtom(ts: TokenStream): Expr | null {
     }
     const closing = ts.peek();
     if (closing.kind !== 'RPAREN') {
-      ts.report('S0001', closing.span, [{ key: 'opener', span: tok.span }]);
+      ts.report('S0001', closing.span, [{ role: 'opener', span: tok.span }]);
       return null;
     }
     ts.advance(); // consume ')'
@@ -892,7 +892,7 @@ function parseIndexStep(ts: TokenStream): PathStep | null {
   const open = ts.advance(); // consume '['
   const index = parseExpr(ts);
   if (index === null) return null;
-  const close = ts.expect('RBRACKET', 'S0003', [{ key: 'opener', span: open.span }]);
+  const close = ts.expect('RBRACKET', 'S0003', [{ role: 'opener', span: open.span }]);
   if (close === null) return null;
   return { kind: 'index', index, span: { start: open.span.start, end: close.span.end } };
 }

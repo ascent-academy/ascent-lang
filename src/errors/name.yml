@@ -21,7 +21,7 @@
     'fix' means. If '{found}' needs to hold different values over time, create
     it with 'mut' instead of 'fix' where it was first made.
   related:
-    - key: declaration
+    - role: declaration
       label: "'{found}' was created with 'fix' here"
 
 - code: N0003
@@ -66,7 +66,7 @@
     type, so this second 'type {found} = …' would give the same name two
     meanings. Rename one of them.
   related:
-    - key: declaration
+    - role: declaration
       label: "'{found}' was already declared here"
 
 - code: N0007
@@ -79,7 +79,7 @@
     so every field can be told apart. '{name}' is listed twice here — remove or
     rename one of them.
   related:
-    - key: declaration
+    - role: declaration
       label: "'{name}' was already listed here"
 
 - code: N0008
@@ -102,7 +102,7 @@
     different so every case can be told apart when you build or match one.
     '{tag}' is listed twice here — remove or rename one of them.
   related:
-    - key: declaration
+    - role: declaration
       label: "'{tag}' was already listed here"
 
 - code: N0010
@@ -116,7 +116,7 @@
     type can't reuse it — the name would no longer say which type you meant.
     Rename this variant.
   related:
-    - key: declaration
+    - role: declaration
       label: "'{tag}' was already declared here"
 
 - code: N0011

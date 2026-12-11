@@ -10,7 +10,7 @@
     around a group like '(a + b)', a call's inputs, or an 'if' or 'while'
     condition — and this is where its ')' should be.
   related:
-    - key: opener
+    - role: opener
       label: "this '(' was opened here"
 
 - code: S0002
@@ -22,7 +22,7 @@
     A block groups statements between '{' and '}'. One was opened earlier and
     this is where its closing '}' should be.
   related:
-    - key: opener
+    - role: opener
       label: "this '{' was opened here"
 
 - code: S0003
@@ -35,7 +35,7 @@
     one like 'items[0]'. One '[' was opened earlier and this is where its ']'
     should be.
   related:
-    - key: opener
+    - role: opener
       label: "this '[' was opened here"
 
 - code: S0004

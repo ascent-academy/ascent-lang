@@ -1,4 +1,5 @@
-import type { Marker, Span } from '../lexer/token.js';
+import type { Span } from '../lexer/token.js';
+import type { Marker } from '../errors/marker.js';
 import type { AscentType } from '../types/types.js';
 import { INVALID_TYPE, typeToString } from '../types/types.js';
 import { Diagnostic, elaborate } from '../errors/elaborate.js';
@@ -40,7 +41,7 @@ export const requireArity = (expected: number, got: number, diagnostics: Diagnos
 // building instead of branching on a separate null case.
 export const typeMismatch = (
   code: string, diagnostics: Diagnostics, span: Span, expected: AscentType, actual: AscentType,
-  related: { key: string; span: Span }[] = [],
+  related: { role: string; span: Span }[] = [],
 ): AscentType => {
   diagnostics.error({
     code, span, related,

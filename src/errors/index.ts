@@ -104,7 +104,7 @@ export const ERRORS: ErrorEntry[] = [
     "explanation": "A name created with 'fix' keeps its first value for good — that's what 'fix' means. If '{found}' needs to hold different values over time, create it with 'mut' instead of 'fix' where it was first made.",
     "related": [
       {
-        "key": "declaration",
+        "role": "declaration",
         "label": "'{found}' was created with 'fix' here"
       }
     ]
@@ -142,7 +142,7 @@ export const ERRORS: ErrorEntry[] = [
     "explanation": "Each type name is declared once. '{found}' is already the name of another type, so this second 'type {found} = …' would give the same name two meanings. Rename one of them.",
     "related": [
       {
-        "key": "declaration",
+        "role": "declaration",
         "label": "'{found}' was already declared here"
       }
     ]
@@ -156,7 +156,7 @@ export const ERRORS: ErrorEntry[] = [
     "explanation": "Each field of a record has its own name, and the names have to be different so every field can be told apart. '{name}' is listed twice here — remove or rename one of them.",
     "related": [
       {
-        "key": "declaration",
+        "role": "declaration",
         "label": "'{name}' was already listed here"
       }
     ]
@@ -178,7 +178,7 @@ export const ERRORS: ErrorEntry[] = [
     "explanation": "Each variant of a 'type' has its own name, and the names have to be different so every case can be told apart when you build or match one. '{tag}' is listed twice here — remove or rename one of them.",
     "related": [
       {
-        "key": "declaration",
+        "role": "declaration",
         "label": "'{tag}' was already listed here"
       }
     ]
@@ -192,7 +192,7 @@ export const ERRORS: ErrorEntry[] = [
     "explanation": "A variant name is how you build and match that case, so each one belongs to a single type. '{tag}' already names a variant of '{owner}', so a second type can't reuse it — the name would no longer say which type you meant. Rename this variant.",
     "related": [
       {
-        "key": "declaration",
+        "role": "declaration",
         "label": "'{tag}' was already declared here"
       }
     ]
@@ -406,7 +406,7 @@ export const ERRORS: ErrorEntry[] = [
     "explanation": "Every '(' has to be closed with a matching ')'. One was opened earlier — around a group like '(a + b)', a call's inputs, or an 'if' or 'while' condition — and this is where its ')' should be.",
     "related": [
       {
-        "key": "opener",
+        "role": "opener",
         "label": "this '(' was opened here"
       }
     ]
@@ -420,7 +420,7 @@ export const ERRORS: ErrorEntry[] = [
     "explanation": "A block groups statements between '{' and '}'. One was opened earlier and this is where its closing '}' should be.",
     "related": [
       {
-        "key": "opener",
+        "role": "opener",
         "label": "this '{' was opened here"
       }
     ]
@@ -434,7 +434,7 @@ export const ERRORS: ErrorEntry[] = [
     "explanation": "Square brackets '[ ]' wrap a list like '[1, 2, 3]' or pick an item out of one like 'items[0]'. One '[' was opened earlier and this is where its ']' should be.",
     "related": [
       {
-        "key": "opener",
+        "role": "opener",
         "label": "this '[' was opened here"
       }
     ]
@@ -785,11 +785,11 @@ export const ERRORS: ErrorEntry[] = [
     "explanation": "A value's type has to fit the type asked for in this spot. Here the value is {actual} and {expected} was expected, and those don't match. (An Int can go where a Float is expected, but not the other way around.)",
     "related": [
       {
-        "key": "annotation",
+        "role": "annotation",
         "label": "the type was set to {expected} here"
       },
       {
-        "key": "declaration",
+        "role": "declaration",
         "label": "this was created holding {expected}"
       }
     ]
@@ -827,7 +827,7 @@ export const ERRORS: ErrorEntry[] = [
     "explanation": "Every item in a list shares one type. Some items here are {first}, but this one is {other}, and those don't fit together. (A mix of Int and Float is fine — the Ints become Floats — but unrelated types like Int and String can't share a list.)",
     "related": [
       {
-        "key": "element",
+        "role": "element",
         "label": "this item is {other}"
       }
     ]
@@ -873,11 +873,11 @@ export const ERRORS: ErrorEntry[] = [
     "explanation": "When an 'if' is used as a value, both branches have to produce the same type, because the whole 'if' becomes one value. Here one branch gives {then} and the other gives {else}.",
     "related": [
       {
-        "key": "then",
+        "role": "then",
         "label": "this branch gives {then}"
       },
       {
-        "key": "else",
+        "role": "else",
         "label": "this branch gives {else}"
       }
     ]
@@ -1003,7 +1003,7 @@ export const ERRORS: ErrorEntry[] = [
     "explanation": "Each field holds a value of the type its declaration gives it. This field is declared {expected}, but the value here is {actual}, and those don't match. (An Int can go where a Float is expected, but not the other way around.)",
     "related": [
       {
-        "key": "field",
+        "role": "field",
         "label": "this field is declared {expected}"
       }
     ]
@@ -1041,7 +1041,7 @@ export const ERRORS: ErrorEntry[] = [
     "explanation": "Each arm's pattern is compared against the value in the 'match', so it has to be something that value could equal. Here the value being matched has type {expected}, but this pattern is {actual}, and those two can never be equal.",
     "related": [
       {
-        "key": "subject",
+        "role": "subject",
         "label": "this value is {expected}"
       }
     ]
@@ -1071,7 +1071,7 @@ export const ERRORS: ErrorEntry[] = [
     "explanation": "A 'match' used as a value becomes one value, so every arm has to produce the same type. Here one arm gives {first} and another gives {other}.",
     "related": [
       {
-        "key": "arm",
+        "role": "arm",
         "label": "this arm gives {other}"
       }
     ]
@@ -1085,7 +1085,7 @@ export const ERRORS: ErrorEntry[] = [
     "explanation": "The arms of a 'match' are tried in order, and an earlier arm already handles every value this one would — it comes after a catch-all (an 'else' or a name, which match everything left), it repeats an earlier pattern, or the arms above it already cover every possible case, leaving nothing for a catch-all. So this arm never runs. Remove it, or change what it matches.",
     "related": [
       {
-        "key": "shadow",
+        "role": "shadow",
         "label": "this earlier arm already matches it"
       }
     ]
@@ -1163,7 +1163,7 @@ export const ERRORS: ErrorEntry[] = [
     "explanation": "A function has to give back a value of the return type it declares. This one is declared to return {expected}, but the value it produces here is {actual}, and those don't match. (An Int can go where a Float is expected, but not the other way around.) Produce a value of type {expected}, or change the declared return type.",
     "related": [
       {
-        "key": "annotation",
+        "role": "annotation",
         "label": "the return type was set to {expected} here"
       }
     ]
@@ -1193,7 +1193,7 @@ export const ERRORS: ErrorEntry[] = [
     "explanation": "'opt ?? default' gives back either the optional's value or the default, so both have to share a type — the whole expression is one value. Here the optional holds {value} but the default is {default}, and those don't fit together. (An Int default is fine for a Float optional — the Int becomes a Float — but unrelated types like Int and String can't mix.)",
     "related": [
       {
-        "key": "default",
+        "role": "default",
         "label": "this default is {default}"
       }
     ]

@@ -49,7 +49,7 @@ source → Lexer (src/lexer) → tokens → Parser (src/parser) → Program (unt
 
 Two-phase, and this is the part most likely to trip you up:
 
-1. **Collection** — every stage (lexer, parser, typechecker) accumulates raw `Marker`s (`{ code, span, data?, related? }`) as it runs; a `Marker` only carries a code and enough structured data to render a message later.
+1. **Collection** — every stage (lexer, parser, typechecker) accumulates raw `Marker`s (`{ code, span, data?, related? }`, defined in `src/errors/marker.ts`) as it runs; a `Marker` only carries a code and enough structured data to render a message later.
 2. **Elaboration** — `src/errors/elaborate.ts`'s `elaborate(marker, source)` looks the code up in the generated `ERRORS`/`byCode` table (`src/errors/index.ts`, generated from `src/errors/*.yml` by `scripts/gen-errors.ts` / `npm run generate`) and fills in the human-facing `Diagnostic` (message, explanation, fix, example, related spans), substituting `{found}` (source text at the span) and any `data` keys into the templates.
 
 `parse()`/`typecheck()` (the top-level, combined entry points) return already-elaborated `diagnostics: Diagnostic[]`. The lower-level per-stage APIs (`Lexer.tokenize()`, `parseTokens()`) still return raw `errorMarkers: Marker[]` — elaborate those yourself if you call them directly. `src/errors/render.ts` renders an elaborated `Diagnostic` for the terminal.

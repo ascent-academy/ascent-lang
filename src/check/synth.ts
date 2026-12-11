@@ -41,7 +41,7 @@ export const joinElementTypes = (typedElements: TypedExpr[], span: Span, diagnos
       diagnostics.error({
         code: 'T0005', span,
         data: { first: typeToString(elemType), other: typeToString(te.type) },
-        related: [{ key: 'element', span: te.span }],
+        related: [{ role: 'element', span: te.span }],
       });
       return INVALID_TYPE;
     }
@@ -664,7 +664,7 @@ export const synth = (expr: Expr, env: TypeEnv, diagnostics: Diagnostics): Typed
         diagnostics.error({
           code: 'T0042', span: typedBody.span,
           data: { expected: typeToString(resultType), actual: typeToString(typedBody.type) },
-          related: [{ key: 'annotation', span: expr.returnType.span }],
+          related: [{ role: 'annotation', span: expr.returnType.span }],
         });
       }
 
@@ -845,7 +845,7 @@ export const synth = (expr: Expr, env: TypeEnv, diagnostics: Diagnostics): Typed
           diagnostics.error({
             code: 'T0045', span: expr.span,
             data: { value: typeToString(presentType), default: typeToString(rt) },
-            related: [{ key: 'default', span: expr.right.span }],
+            related: [{ role: 'default', span: expr.right.span }],
           });
           type = INVALID_TYPE;
         } else {
@@ -1040,7 +1040,7 @@ export const synth = (expr: Expr, env: TypeEnv, diagnostics: Diagnostics): Typed
           missing.push(decl.name);
           continue;
         }
-        const value = check(init.value, decl.type, env, diagnostics, [{ key: 'field', span: decl.span }], 'T0025');
+        const value = check(init.value, decl.type, env, diagnostics, [{ role: 'field', span: decl.span }], 'T0025');
         typedFields.push({ name: decl.name, declaredType: decl.type, value });
       }
       if (missing.length > 0) {
@@ -1150,7 +1150,7 @@ export const synth = (expr: Expr, env: TypeEnv, diagnostics: Diagnostics): Typed
         // a construction field (T0025) does. The last step's kind picks the code:
         // a field leaf reports T0025, a list-element leaf T0040.
         const lastKind = u.path[u.path.length - 1]!.kind;
-        const related = leafFieldSpan !== null ? [{ key: 'field', span: leafFieldSpan }] : [];
+        const related = leafFieldSpan !== null ? [{ role: 'field', span: leafFieldSpan }] : [];
         const value = check(u.value, current, childEnv, diagnostics, related, lastKind === 'field' ? 'T0025' : 'T0040');
 
         return { path: typedPath, declaredType: current, value };

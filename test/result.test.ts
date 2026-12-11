@@ -3,7 +3,7 @@ import { parse } from '../src/parser/index.js';
 import { executeProgram } from '../src/interpreter.js';
 import type { RuntimeValue } from '../src/interpreter.js';
 import { testHost, testCapabilities } from './support/test-host.js';
-import type { Marker } from '../src/lexer/token.js';
+import type { Marker } from '../src/errors/marker.js';
 
 // Runs a program expected to typecheck and evaluate cleanly, returning its last
 // statement's RuntimeValue. Mirrors the harness in optional.test.ts / records.test.ts.

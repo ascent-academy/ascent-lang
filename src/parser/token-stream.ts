@@ -1,4 +1,5 @@
-import type { Token, TokenKind, Marker, RelatedMarker, Span } from '../lexer/token.js';
+import type { Token, TokenKind, Span } from '../lexer/token.js';
+import type { Marker, RelatedMarker } from '../errors/marker.js';
 import { isTrivia } from '../lexer/token.js';
 
 // The token stream is everything the grammar productions in expr.ts,
@@ -149,7 +150,7 @@ export class TokenStream {
     }
     // Stopped at the soft terminator: hand it back un-consumed for the caller.
     if (stopped) return { items, close: this.peek() };
-    const related: RelatedMarker[] = openSpan !== null ? [{ key: 'opener', span: openSpan }] : [];
+    const related: RelatedMarker[] = openSpan !== null ? [{ role: 'opener', span: openSpan }] : [];
     const closeTok = this.expect(close, closeCode, related);
     if (closeTok === null) return null;
     return { items, close: closeTok };

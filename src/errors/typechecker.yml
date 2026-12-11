@@ -17,9 +17,9 @@
     {actual} and {expected} was expected, and those don't match. (An Int can go
     where a Float is expected, but not the other way around.)
   related:
-    - key: annotation
+    - role: annotation
       label: "the type was set to {expected} here"
-    - key: declaration
+    - role: declaration
       label: "this was created holding {expected}"
 
 - code: T0002
@@ -65,7 +65,7 @@
     fine — the Ints become Floats — but unrelated types like Int and String
     can't share a list.)
   related:
-    - key: element
+    - role: element
       label: "this item is {other}"
 
 - code: T0006
@@ -118,9 +118,9 @@
     type, because the whole 'if' becomes one value. Here one branch gives
     {then} and the other gives {else}.
   related:
-    - key: then
+    - role: then
       label: "this branch gives {then}"
-    - key: else
+    - role: else
       label: "this branch gives {else}"
 
 - code: T0011
@@ -270,7 +270,7 @@
     match. (An Int can go where a Float is expected, but not the other way
     around.)
   related:
-    - key: field
+    - role: field
       label: "this field is declared {expected}"
 
 - code: T0026
@@ -312,7 +312,7 @@
     be something that value could equal. Here the value being matched has type
     {expected}, but this pattern is {actual}, and those two can never be equal.
   related:
-    - key: subject
+    - role: subject
       label: "this value is {expected}"
 
 - code: T0030
@@ -344,7 +344,7 @@
     A 'match' used as a value becomes one value, so every arm has to produce the
     same type. Here one arm gives {first} and another gives {other}.
   related:
-    - key: arm
+    - role: arm
       label: "this arm gives {other}"
 
 - code: T0033
@@ -359,7 +359,7 @@
     it already cover every possible case, leaving nothing for a catch-all. So this
     arm never runs. Remove it, or change what it matches.
   related:
-    - key: shadow
+    - role: shadow
       label: "this earlier arm already matches it"
 
 - code: T0034
@@ -458,7 +458,7 @@
     other way around.) Produce a value of type {expected}, or change the declared
     return type.
   related:
-    - key: annotation
+    - role: annotation
       label: "the return type was set to {expected} here"
 
 - code: T0043
@@ -495,7 +495,7 @@
     together. (An Int default is fine for a Float optional — the Int becomes a
     Float — but unrelated types like Int and String can't mix.)
   related:
-    - key: default
+    - role: default
       label: "this default is {default}"
 
 - code: T0046
