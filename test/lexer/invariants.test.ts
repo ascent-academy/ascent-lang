@@ -1,0 +1,76 @@
+import assert from 'node:assert/strict';
+import { Lexer } from '../../src/lexer/index.js';
+import type { LexResult } from '../../src/lexer/index.js';
+import type { Position } from '../../src/lexer/token.js';
+
+const SEED = 20261212;
+const INPUT_COUNT = 20_000;
+const MAX_FRAGMENTS = 20;
+
+const FRAGMENTS = [
+  '"', '"""', '${', '{', '}', '#', '#[', ']#', '\\', '\n', '\r\n', '\0', ' ', '\t', "'", '.', '..',
+  'a', 'x', 'T', '_', 'fix', '0', '7', '42',
+  '+', '-', '*', '**', '/', '=', '==', '!', '!=', '<', '>=', '->', '?', '??', '|', ':', ',', ';',
+  '(', ')', '[', ']',
+  'é', '😀',
+];
+
+// mulberry32
+const createRandom = (seed: number): (() => number) => {
+  let state = seed;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+
+const generateInputs = (): string[] => {
+  const random = createRandom(SEED);
+  const pick = (count: number): number => Math.floor(random() * count);
+  return Array.from({ length: INPUT_COUNT }, () => (
+    Array.from({ length: pick(MAX_FRAGMENTS + 1) }, () => FRAGMENTS[pick(FRAGMENTS.length)]).join('')
+  ));
+};
+
+const positionAt = (src: string, offset: number): Position => {
+  const before = src.slice(0, offset);
+  const lineStart = before.lastIndexOf('\n') + 1;
+  return { offset, line: before.split('\n').length, column: offset - lineStart + 1 };
+};
+
+const tokenize = (src: string, label: string): LexResult => {
+  let result: LexResult = { tokens: [], errorMarkers: [] };
+  assert.doesNotThrow(() => {
+    result = new Lexer(src).tokenize();
+  }, label);
+  return result;
+};
+
+const assertInvariants = (src: string): void => {
+  const label = JSON.stringify(src);
+  const { tokens, errorMarkers } = tokenize(src, label);
+
+  assert.equal(tokens.map((tok) => tok.text).join(''), src, `${label}: joined text`);
+
+  const eofIndexes = tokens.flatMap((tok, index) => (tok.kind === 'EOF' ? [index] : []));
+  assert.deepEqual(eofIndexes, [tokens.length - 1], `${label}: EOF indexes`);
+
+  const emptyKinds = tokens
+    .filter((tok) => tok.text === '' && tok.kind !== 'ERROR' && tok.kind !== 'EOF')
+    .map((tok) => tok.kind);
+  assert.deepEqual(emptyKinds, [], `${label}: kinds with empty text`);
+
+  for (const { span: { start } } of [...tokens, ...errorMarkers]) {
+    assert.deepEqual(start, positionAt(src, start.offset), `${label}: position`);
+  }
+};
+
+describe('Lexer invariants', () => {
+  it(`hold for ${INPUT_COUNT} generated inputs`, () => {
+    for (const src of generateInputs()) {
+      assertInvariants(src);
+    }
+  });
+});
