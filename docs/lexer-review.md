@@ -34,7 +34,7 @@ removes and the tests that prove it.
 
 ## Foundations
 
-### [ ] 1. Pin the invariants with a fuzz test and position tests
+### [x] 1. Pin the invariants with a fuzz test and position tests
 
 No test asserts a line or column, and the two guarantees are tested by a fixed
 list of examples. This step adds the safety net every later step leans on. It
@@ -56,7 +56,7 @@ Tests:
 
 - For every fuzz input: `tokenize()` does not throw; the joined `text` equals
   the source; there is exactly one `EOF` and it is last; only `ERROR` and
-  `EOF` tokens have empty `text`; every span start inside the source has the
+  `EOF` tokens have empty `text`; every token and marker span starts at the
   `line` and `column` recomputed from its `offset`.
 - `'fix x\n  = 1'`: `fix` at 1:1, `x` at 1:5, `=` at 2:3, `1` at 2:5.
 - `'#[ a\nb ]# x'`: `x` at 2:6.
@@ -65,6 +65,10 @@ Tests:
 - `'ab'`: span `[0,2)`, end at 1:3.
 
 Done when: the new tests pass against the unchanged lexer in under a second.
+
+Built differently: the position check needs no "inside the source"
+qualifier. `advance()` past the end still moves the column by one, so a
+position past the end matches the recomputed one.
 
 ### [ ] 2. Keep the end of input out of band in `Cursor`
 
@@ -91,8 +95,7 @@ Tests:
 - `'"""a\0b"""'`: one `MSTR_PART_END`; no markers.
 - `'# a\0b\n1'`: kinds `LINE_COMMENT`, `WHITESPACE`, `INT_LIT`, `EOF`.
 - `'\0'` in code: one L0001.
-- Fuzz: no span offset exceeds `src.length`, and the "inside the source"
-  qualifier from step 1 goes.
+- Fuzz: no span offset exceeds `src.length`.
 
 Done when: the fuzz test passes with the new invariant.
 
