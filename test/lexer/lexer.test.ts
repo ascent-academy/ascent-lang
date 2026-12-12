@@ -322,6 +322,28 @@ describe('End of input', () => {
   it('keeps a multiline string ending in a backslash inside the source', () => {
     assert.deepEqual(endOf('"""abc\\'), { furthestEnd: 7, eof: [7, 7] });
   });
+
+  it('reads U+0000 in a string as text', () => {
+    const { tokens, errorMarkers } = new Lexer('"a\0b"').tokenize();
+    assert.deepEqual(tokens.map((tok) => [tok.kind, tok.value]), [['STR_PART_END', 'a\0b'], ['EOF', '']]);
+    assert.deepEqual(errorMarkers, []);
+  });
+
+  it('reads U+0000 in a multiline string as text', () => {
+    const { tokens, errorMarkers } = new Lexer('"""a\0b"""').tokenize();
+    assert.deepEqual(tokens.map((tok) => tok.kind), ['MSTR_PART_END', 'EOF']);
+    assert.deepEqual(errorMarkers, []);
+  });
+
+  it('reads U+0000 in a line comment as part of the comment', () => {
+    const raw = new Lexer('# a\0b\n1').tokenize().tokens.map((tok) => tok.kind);
+    assert.deepEqual(raw, ['LINE_COMMENT', 'WHITESPACE', 'INT_LIT', 'EOF']);
+  });
+
+  it('reports U+0000 in code as an unrecognised character', () => {
+    const { errorMarkers } = new Lexer('\0').tokenize();
+    assert.deepEqual(errorMarkers.map((marker) => marker.code), ['L0001']);
+  });
 });
 
 describe('Losslessness', () => {

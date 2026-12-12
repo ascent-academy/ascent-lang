@@ -1,7 +1,7 @@
 import type { Marker } from '../errors/marker.js';
 import type { Position, Span, Token, TokenKind } from './token.js';
 import { isDigit, isAlpha, isAlphaNum, isWhitespace } from './chars.js';
-import { Cursor } from './cursor.js';
+import { Cursor, END_OF_INPUT } from './cursor.js';
 import { ESCAPES } from './escapes.js';
 import { resolveWord } from './keywords.js';
 import { matchSymbol } from './symbols.js';
@@ -65,7 +65,7 @@ export class Lexer {
       return this.token('BLOCK_COMMENT', start);
     }
     if (this.c.peek() === '#') {
-      this.consumeWhile((ch) => ch !== '\n' && ch !== '\0');
+      this.consumeWhile((ch) => ch !== '\n' && ch !== END_OF_INPUT);
       return this.token('LINE_COMMENT', start);
     }
     return null;
@@ -184,7 +184,7 @@ export class Lexer {
     let value = '';
     while (true) {
       const ch = this.c.peek();
-      if (ch === '\0' || ch === '\n') {
+      if (ch === END_OF_INPUT || ch === '\n') {
         this.modeStack.pop();
         return this.error('L0004', this.c.spanFrom(start));
       }
@@ -214,7 +214,7 @@ export class Lexer {
     let value = '';
     while (true) {
       const ch = this.c.peek();
-      if (ch === '\0') {
+      if (ch === END_OF_INPUT) {
         const top = this.modeStack.at(-1);
         const openStart = top?.kind === 'mstring' ? top.start : start;
         this.modeStack.pop();

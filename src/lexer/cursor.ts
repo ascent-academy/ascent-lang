@@ -2,6 +2,8 @@
 
 import type { Position, Span } from './token.js';
 
+export const END_OF_INPUT = '';
+
 export class Cursor {
   private src: string;
   private pos: number = 0;
@@ -13,12 +15,12 @@ export class Cursor {
   }
 
   public peek(offset = 0): string {
-    return this.src[this.pos + offset] ?? '\0';
+    return this.src[this.pos + offset] ?? END_OF_INPUT;
   }
 
   public advance(): string {
     if (this.atEnd()) {
-      return '\0';
+      return END_OF_INPUT;
     }
     const ch = this.peek();
     this.pos++;
