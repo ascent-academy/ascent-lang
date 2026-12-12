@@ -1,5 +1,6 @@
 import { byCode } from './index.js';
-import type { Category, Example, When } from './types.js';
+import type { ErrorCode } from './index.js';
+import type { Category, ErrorEntry, Example, When } from './types.js';
 import type { Span } from '../lexer/token.js';
 import type { Marker } from './marker.js';
 
@@ -43,7 +44,7 @@ const matches = (when: When, found: string): boolean =>
   (when.startsWith === undefined || found.startsWith(when.startsWith));
 
 export function elaborate(marker: Marker, source: string): Diagnostic {
-  const entry = byCode.get(marker.code);
+  const entry: ErrorEntry | undefined = byCode[marker.code as ErrorCode];
   if (entry === undefined) {
     throw new Error(`Unregistered error code: ${marker.code}`); // dev-time typo guard
   }

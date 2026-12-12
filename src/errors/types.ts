@@ -2,6 +2,8 @@
 // A code is permanent — never reused, never renumbered, never deleted.
 // To retire one, set retired: true and leave the row in the YAML.
 
+import type { ErrorCode } from './index.js';
+
 export type Category = 'lexical' | 'syntactic' | 'name' | 'type' | 'runtime';
 
 // A concrete, machine-applicable correction. Authored ONLY when the fix is
@@ -48,7 +50,7 @@ export interface Variant {
 }
 
 export interface ErrorEntry {
-  code: string;
+  code: ErrorCode;
   name: string;
   category: Category;
   // One neutral line for the error catalogue / docs index.

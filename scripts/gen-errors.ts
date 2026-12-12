@@ -17,14 +17,19 @@ const entries: ErrorEntry[] = readdirSync(errorsDir)
 // as pretty-printed JSON — a subset of TS object-literal syntax — rather than
 // hand-building each row. The result is still a plain `ErrorEntry[]`.
 const literal = JSON.stringify(entries, null, 2);
+const codes = entries.map(entry => `  | '${entry.code}'`).join('\n');
 
+// ErrorCode lists exactly the codes in ERRORS, so the cast to a total Record is exact.
 const output = `// AUTO-GENERATED — do not edit. Run \`npm run generate\` to update.
 
 import type { ErrorEntry } from './types.js';
 
+export type ErrorCode =
+${codes};
+
 export const ERRORS: ErrorEntry[] = ${literal};
 
-export const byCode = new Map(ERRORS.map(e => [e.code, e]));
+export const byCode = Object.fromEntries(ERRORS.map(e => [e.code, e])) as Record<ErrorCode, ErrorEntry>;
 `;
 
 writeFileSync(outFile, output);
