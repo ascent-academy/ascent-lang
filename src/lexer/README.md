@@ -74,11 +74,13 @@ A `Token` ([`token.ts`](token.ts)) has four fields:
   `TokenKind` describes every kind in a one-line comment.
 - `value` - what the parser reads.
 - `text` - the exact source the token covers.
-- `span` - where the token sits: a start and an exclusive end `Position`,
-  each with an `offset`, `line` and `column`.
+- `span` - where the token sits: a start and an exclusive end `Position`.
+  A `Position` has a 0-based `offset` into the source and a 1-based `line`
+  and `column`.
 
 `value` and `text` are the same except for strings, whose `value` is
-decoded, and `ERROR` tokens, whose `value` is empty.
+decoded, and `ERROR` tokens, whose `value` is empty. `MSTR_PART_END` tokens
+also carry a `dedentMargin` ([Multiline strings](#multiline-strings)).
 
 ## The cursor
 
@@ -95,19 +97,24 @@ It moves forward one character at a time, tracking line and column:
 Every scanner follows one pattern: `mark()` the start, consume characters,
 then build the token with `spanFrom(start)`.
 
+Columns count UTF-16 code units, not characters: an emoji advances the
+column by 2. This matches the default position encoding of the Language
+Server Protocol and is deliberate, not a bug.
+
 ## The main loop
 
 `tokenize()` calls `nextToken()` until it returns `EOF`. Each call scans one
-token. `tokenize()` then fills in that token's `text`: the source from the
-end of the previous token to the end of this one. The cursor never moves
-backwards, so these slices cover the source without gaps or overlaps. That
-is what makes the lexer lossless.
+token without its `text`, a `RawToken`. `tokenize()` then fills in the
+`text` in one place: the source from the end of the previous token to the
+end of this one. The cursor never moves backwards, so these slices cover the
+source without gaps or overlaps. That is what makes the lexer lossless.
 
 [`index.ts`](index.ts) holds all the scanners. `nextToken()` picks one in
 three steps:
 
 1. Inside the text of a string, scan the next piece of it
-   ([Interpolation](#interpolation)).
+   ([Interpolation](#interpolation)). This comes before trivia because a
+   space or `#` in string text is text.
 2. Otherwise, if whitespace or a comment comes next, scan it
    ([Trivia](#trivia)).
 3. Otherwise, `readCode()` picks a scanner by the next character:
@@ -138,7 +145,8 @@ The parser never sees trivia: `TokenStream`
 **Numbers.** `readNumber` reads digits, then a `.` and more digits, but only
 when a digit follows the `.`. That check keeps `3.abs()` a method call and
 `0..n` a range. A number running into letters, like `1.5x`, is one `ERROR`
-token (L0002).
+token (L0002). A number starting with `.`, like `.5`, has its own error
+(L0003) because its fix, `0.5`, is unambiguous.
 
 **Words.** `readWord` reads letters, digits and `_`, then `resolveWord`
 ([`keywords.ts`](keywords.ts)) classifies the word:
@@ -160,9 +168,15 @@ parser can put the hole's expression between the pieces:
 - `STR_PART_END` - text up to the closing `"`.
 
 `"hello"` has no holes, so it is one `STR_PART_END` with the value `hello`.
+
+The first piece's `span` starts at the opening `"`: `openString` passes that
+position to `readStringChunk` as `startOverride`. Later pieces start just
+after the `}` that closed the hole before them.
+
 Escapes ([`escapes.ts`](escapes.ts)) are decoded into `value`; `text` keeps
-them as written. An unknown escape is L0001, and a line break or the end of
-input before the closing `"` is L0004.
+them as written. `\$` stands for a plain `$`, so `\${` is text, not a hole.
+An unknown escape is L0001, and a line break or the end of input before the
+closing `"` is L0004.
 
 ## Interpolation
 
@@ -200,7 +214,9 @@ A hole may contain braces, as in `"${ if (x) { 1 } else { 2 } }"`.
 `interp.depth` counts them, and only a `}` at depth 0 closes the hole. Since
 modes stack, a hole may also contain a string with holes of its own.
 
-A `${` still open at the end of input is L0007.
+A `${` still open at the end of input is L0007. `readEof` then empties the
+whole mode stack rather than popping one mode: the modes underneath could
+only report the same missing end again.
 
 ## Multiline strings
 
@@ -208,7 +224,9 @@ A `${` still open at the end of input is L0007.
 `MSTR_PART` and `MSTR_PART_END`, but their `value` is raw:
 
 - Line breaks are text.
-- Escapes are not decoded and indentation is not removed.
+- Escapes are not decoded and indentation is not removed. A `\` and the
+  character after it are still read as a pair, so an escaped `"` or `$`
+  cannot end the string or open a hole.
 
 The last piece, `MSTR_PART_END`, carries `dedentMargin`: the number of
 characters before the closing `"""` on its line. For
@@ -224,8 +242,8 @@ it is 2, and the token's `value` is `"\n  hello\n  "`. The parser's
 decodes escapes. Decoding last is what lets it tell a real line break from a
 `\n` escape.
 
-A missing closing `"""` is L0005. A line indented less than the margin is
-L0006, which `dedent.ts` reports.
+A missing closing `"""` is L0005, spanning from the opening `"""`. A line
+indented less than the margin is L0006, which `dedent.ts` reports.
 
 ## Errors
 

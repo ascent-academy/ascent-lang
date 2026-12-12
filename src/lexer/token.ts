@@ -163,26 +163,20 @@ const SYNTAX_CLASSES: Record<TokenKind, SyntaxClass | null> = {
 export const syntaxClass = (kind: TokenKind): SyntaxClass | null => SYNTAX_CLASSES[kind];
 
 export interface Position {
-  offset: number;  // 0-based index into the source string
-  line: number;    // 1-based
-  column: number;  // 1-based
+  offset: number;
+  line: number;
+  column: number;
 }
 
 export interface Span {
   start: Position;
-  end: Position;   // exclusive — points one past the last character
+  end: Position;
 }
 
 export interface Token {
   kind: TokenKind;
-  // What the parser reads. Same as `text`, except string parts are decoded
-  // (escapes resolved, delimiters and '${' dropped).
   value: string;
-  // The raw source this token covers, delimiters included. Joining every
-  // token's `text` reproduces the source exactly (see Lexer.tokenize).
   text: string;
   span: Span;
-  // MSTR_PART_END only: how many characters precede the closing '"""' on its
-  // line — the margin to dedent from every line of the string.
   dedentMargin?: number;
 }
