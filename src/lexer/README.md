@@ -87,8 +87,11 @@ also carry a `dedentMargin` ([Multiline strings](#multiline-strings)).
 `Cursor` ([`cursor.ts`](cursor.ts)) is the only code that reads the source.
 It moves forward one character at a time, tracking line and column:
 
-- `peek(n)` looks `n` characters ahead; past the end it returns `'\0'`.
-- `advance()` consumes one character and returns it.
+- `peek(n)` looks `n` characters ahead. Past the end it returns
+  `END_OF_INPUT`, the empty string, which no character equals: a U+0000 in
+  the source is an ordinary character.
+- `advance()` consumes one character and returns it. At the end it returns
+  `END_OF_INPUT` and does not move, so no span reaches past the source.
 - `match(str)` consumes `str` only if it comes next, and reports whether it
   did.
 - `mark()` returns the current `Position`; `spanFrom(start)` makes a `Span`
