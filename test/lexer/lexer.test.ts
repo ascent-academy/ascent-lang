@@ -305,6 +305,25 @@ describe('Positions', () => {
   });
 });
 
+describe('End of input', () => {
+  function endOf(src: string) {
+    const { tokens, errorMarkers } = new Lexer(src).tokenize();
+    const eof = tokens.at(-1)!.span;
+    return {
+      furthestEnd: Math.max(...[...tokens, ...errorMarkers].map((item) => item.span.end.offset)),
+      eof: [eof.start.offset, eof.end.offset],
+    };
+  }
+
+  it('keeps a string ending in a backslash inside the source', () => {
+    assert.deepEqual(endOf('"abc\\'), { furthestEnd: 5, eof: [5, 5] });
+  });
+
+  it('keeps a multiline string ending in a backslash inside the source', () => {
+    assert.deepEqual(endOf('"""abc\\'), { furthestEnd: 7, eof: [7, 7] });
+  });
+});
+
 describe('Losslessness', () => {
   // Concatenating every token's raw `text` must reproduce the source exactly,
   // for any input — well-formed, malformed, or interpolated.

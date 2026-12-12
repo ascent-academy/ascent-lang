@@ -17,7 +17,11 @@ export class Cursor {
   }
 
   public advance(): string {
-    const ch = this.src[this.pos++] ?? '\0';
+    if (this.atEnd()) {
+      return '\0';
+    }
+    const ch = this.peek();
+    this.pos++;
     if (ch === '\n') {
       this.line++;
       this.col = 1;

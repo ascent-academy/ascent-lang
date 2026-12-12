@@ -62,7 +62,8 @@ const assertInvariants = (src: string): void => {
     .map((tok) => tok.kind);
   assert.deepEqual(emptyKinds, [], `${label}: kinds with empty text`);
 
-  for (const { span: { start } } of [...tokens, ...errorMarkers]) {
+  for (const { span: { start, end } } of [...tokens, ...errorMarkers]) {
+    assert.ok(start.offset <= src.length && end.offset <= src.length, `${label}: span past the end`);
     assert.deepEqual(start, positionAt(src, start.offset), `${label}: position`);
   }
 };
