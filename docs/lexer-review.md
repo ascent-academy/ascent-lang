@@ -99,7 +99,7 @@ Tests:
 
 Done when: the fuzz test passes with the new invariant.
 
-### [ ] 3. Type the error codes
+### [x] 3. Type the error codes
 
 `Marker.code` is a `string`, so a mistyped code compiles and is found only
 when `elaborate()` throws. This step touches the parser and checker
@@ -126,6 +126,13 @@ Tests:
 Done when: changing `'L0008'` to `'L0080'` in `skipBlockComment` fails
 `npx tsc --noEmit`, and `npm run generate && git diff --exit-code
 src/errors/index.ts` is clean.
+
+Built differently: `byCode` is a `Record<ErrorCode, ErrorEntry>` instead of
+a `Map`, whose `get()` would still return `undefined` to the compiler. The
+typo guard went with it. `ErrorEntry.code` is an `ErrorCode` too, and
+`src/lib.ts` exports the type. `tsc` found two codes the grep missed, both
+inferred as `string`: `check()`'s default `code` and a `let code` in
+`synth.ts`.
 
 ### [ ] 4. Make a token's span the source it covers
 
