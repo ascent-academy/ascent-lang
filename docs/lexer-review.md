@@ -70,7 +70,7 @@ Built differently: the position check needs no "inside the source"
 qualifier. `advance()` past the end still moves the column by one, so a
 position past the end matches the recomputed one.
 
-### [ ] 2. Keep the end of input out of band in `Cursor`
+### [x] 2. Keep the end of input out of band in `Cursor`
 
 `Cursor.peek()` returns `'\0'` past the end, so a real U+0000 in the source
 reads as the end of input: inside `"""` it reports a false L0005 and the rest
