@@ -268,6 +268,43 @@ describe('Trivia', () => {
   });
 });
 
+describe('Positions', () => {
+  // `line:column` of the first token whose text is `text`.
+  function lineColumnOf(src: string, text: string): string {
+    const start = new Lexer(src).tokenize().tokens.find((tok) => tok.text === text)?.span.start;
+    return `${start?.line}:${start?.column}`;
+  }
+
+  it('counts lines and columns from 1', () => {
+    const src = 'fix x\n  = 1';
+    assert.deepEqual(
+      ['fix', 'x', '=', '1'].map((text) => lineColumnOf(src, text)),
+      ['1:1', '1:5', '2:3', '2:5'],
+    );
+  });
+
+  it('counts the line breaks inside a block comment', () => {
+    assert.equal(lineColumnOf('#[ a\nb ]# x', 'x'), '2:6');
+  });
+
+  it('starts a new line after CRLF', () => {
+    const two = new Lexer('1\r\n2').tokenize().tokens.find((tok) => tok.text === '2');
+    assert.deepEqual(two?.span.start, { offset: 3, line: 2, column: 1 });
+  });
+
+  it('counts an emoji as two columns', () => {
+    assert.equal(lineColumnOf('"😀" x', 'x'), '1:6');
+  });
+
+  it('ends a span just after its last character', () => {
+    const [tok] = new Lexer('ab').tokenize().tokens;
+    assert.deepEqual(tok?.span, {
+      start: { offset: 0, line: 1, column: 1 },
+      end: { offset: 2, line: 1, column: 3 },
+    });
+  });
+});
+
 describe('Losslessness', () => {
   // Concatenating every token's raw `text` must reproduce the source exactly,
   // for any input — well-formed, malformed, or interpolated.
