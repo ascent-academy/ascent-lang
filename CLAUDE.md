@@ -61,6 +61,8 @@ Error codes are namespaced by category, one YAML file per category, and are **ap
 - `T` type (`typechecker.yml`) — types don't line up
 - `R` runtime (`runtime.yml`) — only running reveals it (overflow, division by zero, index out of bounds) — thrown as a `RuntimeError` (`src/errors/runtime-error.ts`) from the interpreter, a distinct bug-tier crash path from the T0012-style checked errors above
 
+Codes are typed: `npm run generate` also emits `ErrorCode`, the union of every code in the YAML, into `src/errors/index.ts`, and `Marker.code`, `Diagnostic.code` and every function that takes a code use it. A mistyped code, or a new one used before regenerating, fails `tsc`.
+
 Diagnostic prose (`message`/`explanation` in the `.yml` files) is written for an absolute beginner: plain language, no compiler jargon (say `Int`/`Float`/`function`, not "token"/"literal"), states facts about the rule rather than guessing a fix, and only ships a machine-applicable `fix` when the correction is unambiguous.
 
 ### Entry points
