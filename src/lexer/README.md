@@ -1,0 +1,261 @@
+# Lexer
+
+The lexer turns Ascent source text into tokens for the parser. It is the
+first stage of the pipeline:
+
+```text
+source -> lexer -> tokens -> parser -> typechecker -> interpreter
+```
+
+## Contents
+
+1. [Trying it out](#trying-it-out)
+2. [Tokens](#tokens)
+3. [The cursor](#the-cursor)
+4. [The main loop](#the-main-loop)
+5. [Trivia](#trivia)
+6. [Numbers, words and symbols](#numbers-words-and-symbols)
+7. [Strings](#strings)
+8. [Interpolation](#interpolation)
+9. [Multiline strings](#multiline-strings)
+10. [Errors](#errors)
+11. [Making changes](#making-changes)
+
+## Trying it out
+
+Save this as `lex.js` in the repository root:
+
+```js
+import { Lexer } from './src/lexer/index.js';
+
+const source = 'fix total = price * 2';
+const { tokens, errorMarkers } = new Lexer(source).tokenize();
+
+for (const token of tokens) {
+  console.log(token.kind.padEnd(10), JSON.stringify(token.text));
+}
+console.log('errors:', errorMarkers);
+```
+
+Run it with `tsx`, which loads the TypeScript sources directly:
+
+```bash
+npx tsx lex.js
+```
+
+```text
+KW_FIX     "fix"
+WHITESPACE " "
+SLOT       "total"
+WHITESPACE " "
+EQUALS     "="
+WHITESPACE " "
+SLOT       "price"
+WHITESPACE " "
+STAR       "*"
+WHITESPACE " "
+INT_LIT    "2"
+EOF        ""
+errors: []
+```
+
+Change `source` to try other input. Two guarantees shape everything below:
+
+- **Total:** every input tokenizes. Bad input becomes an `ERROR` token and
+  lexing continues; the lexer never throws.
+- **Lossless:** joining every token's `text` reproduces the source exactly,
+  whitespace and comments included.
+
+## Tokens
+
+A `Token` ([`token.ts`](token.ts)) has four fields:
+
+- `kind` - a `TokenKind`, such as `SLOT` (a binding name) or `INT_LIT`.
+  `TokenKind` describes every kind in a one-line comment.
+- `value` - what the parser reads.
+- `text` - the exact source the token covers.
+- `span` - where the token sits: a start and an exclusive end `Position`,
+  each with an `offset`, `line` and `column`.
+
+`value` and `text` are the same except for strings, whose `value` is
+decoded, and `ERROR` tokens, whose `value` is empty.
+
+## The cursor
+
+`Cursor` ([`cursor.ts`](cursor.ts)) is the only code that reads the source.
+It moves forward one character at a time, tracking line and column:
+
+- `peek(n)` looks `n` characters ahead; past the end it returns `'\0'`.
+- `advance()` consumes one character and returns it.
+- `match(str)` consumes `str` only if it comes next, and reports whether it
+  did.
+- `mark()` returns the current `Position`; `spanFrom(start)` makes a `Span`
+  from a mark to here.
+
+Every scanner follows one pattern: `mark()` the start, consume characters,
+then build the token with `spanFrom(start)`.
+
+## The main loop
+
+`tokenize()` calls `nextToken()` until it returns `EOF`. Each call scans one
+token. `tokenize()` then fills in that token's `text`: the source from the
+end of the previous token to the end of this one. The cursor never moves
+backwards, so these slices cover the source without gaps or overlaps. That
+is what makes the lexer lossless.
+
+[`index.ts`](index.ts) holds all the scanners. `nextToken()` picks one in
+three steps:
+
+1. Inside the text of a string, scan the next piece of it
+   ([Interpolation](#interpolation)).
+2. Otherwise, if whitespace or a comment comes next, scan it
+   ([Trivia](#trivia)).
+3. Otherwise, `readCode()` picks a scanner by the next character:
+
+| Next input             | Scanner                | Result                         |
+| ---------------------- | ---------------------- | ------------------------------ |
+| end of input           | `readEof`              | `EOF`                          |
+| digit                  | `readNumber`           | `INT_LIT` or `FLOAT_LIT`       |
+| letter or `_`          | `readWord`             | a keyword, `SLOT`, `TYPE_NAME` |
+| `.` then a digit       | `readLeadingDotNumber` | error L0003                    |
+| `"`                    | `openString`           | string tokens                  |
+| `}` that closes a hole | `closeHole`            | the rest of the string         |
+| anything else          | `readSymbol`           | an operator or punctuation     |
+
+## Trivia
+
+Whitespace, line comments (`# ...`) and block comments (`#[ ... ]#`, which
+nest) become `WHITESPACE`, `LINE_COMMENT` and `BLOCK_COMMENT` tokens rather
+than being skipped. Keeping them lets a syntax highlighter colour the whole
+source from the tokens alone, using `syntaxClass` from `token.ts`.
+
+The parser never sees trivia: `TokenStream`
+([`../parser/token-stream.ts`](../parser/token-stream.ts)) drops it with
+`isTrivia()`.
+
+## Numbers, words and symbols
+
+**Numbers.** `readNumber` reads digits, then a `.` and more digits, but only
+when a digit follows the `.`. That check keeps `3.abs()` a method call and
+`0..n` a range. A number running into letters, like `1.5x`, is one `ERROR`
+token (L0002).
+
+**Words.** `readWord` reads letters, digits and `_`, then `resolveWord`
+([`keywords.ts`](keywords.ts)) classifies the word:
+
+- Uppercase first letter: `True`, `False`, `None` and `Done` are literals;
+  anything else is a `TYPE_NAME`.
+- Otherwise: a keyword such as `fix` or `if`, or else a `SLOT`.
+
+**Symbols.** `matchSymbol` ([`symbols.ts`](symbols.ts)) tries each entry of
+`SYMBOLS` in order. Longer symbols come first, so `**` wins over `*`. A
+character that matches no entry is an `ERROR` (L0001).
+
+## Strings
+
+A string is not a single token. The lexer cuts it at each `${` hole, so the
+parser can put the hole's expression between the pieces:
+
+- `STR_PART` - text up to a `${`.
+- `STR_PART_END` - text up to the closing `"`.
+
+`"hello"` has no holes, so it is one `STR_PART_END` with the value `hello`.
+Escapes ([`escapes.ts`](escapes.ts)) are decoded into `value`; `text` keeps
+them as written. An unknown escape is L0001, and a line break or the end of
+input before the closing `"` is L0004.
+
+## Interpolation
+
+A space or `#` is text inside a string but code inside a `${ }` hole. The
+lexer tracks where it is with a stack of modes, `modeStack`:
+
+- `string` - in the text of a `"..."` string.
+- `mstring` - in the text of a `"""..."""` string.
+- `interp` - in the code of a `${ }` hole.
+
+With an empty stack or `interp` on top, the lexer reads ordinary code. Here
+is `"Hi ${name}!"` step by step:
+
+1. `openString` consumes `"` and pushes `string`.
+2. `readStringChunk` reads `Hi `, consumes `${`, pushes `interp` and returns
+   a `STR_PART`.
+3. With `interp` on top, `name` lexes as ordinary code: a `SLOT`.
+4. `closeHole` consumes `}`, pops `interp` and goes back to the string.
+5. `readStringChunk` reads `!`, consumes `"`, pops `string` and returns a
+   `STR_PART_END`.
+
+The tokens it produces:
+
+```text
+STR_PART      value="Hi "   text="\"Hi ${"
+SLOT          value="name"  text="name"
+STR_PART_END  value="!"     text="}!\""
+EOF           value=""      text=""
+```
+
+The closing `}` gets no token of its own: it lands in the `text` of the next
+piece of the string.
+
+A hole may contain braces, as in `"${ if (x) { 1 } else { 2 } }"`.
+`interp.depth` counts them, and only a `}` at depth 0 closes the hole. Since
+modes stack, a hole may also contain a string with holes of its own.
+
+A `${` still open at the end of input is L0007.
+
+## Multiline strings
+
+`"""..."""` strings work the same way, with `mstring` mode and the tokens
+`MSTR_PART` and `MSTR_PART_END`, but their `value` is raw:
+
+- Line breaks are text.
+- Escapes are not decoded and indentation is not removed.
+
+The last piece, `MSTR_PART_END`, carries `dedentMargin`: the number of
+characters before the closing `"""` on its line. For
+
+```ascent
+fix s = """
+  hello
+  """
+```
+
+it is 2, and the token's `value` is `"\n  hello\n  "`. The parser's
+[`dedent.ts`](../parser/dedent.ts) removes that margin from every line, then
+decodes escapes. Decoding last is what lets it tell a real line break from a
+`\n` escape.
+
+A missing closing `"""` is L0005. A line indented less than the margin is
+L0006, which `dedent.ts` reports.
+
+## Errors
+
+On bad input the lexer records a `Marker` (`{ code, span }`) in
+`errorMarkers` and carries on. The bad characters usually become an `ERROR`
+token; an unclosed block comment (L0008) stays a `BLOCK_COMMENT`.
+
+A marker is only a code and a location. The messages users read live in
+[`../errors/lexical.yml`](../errors/lexical.yml), and `elaborate()`
+([`../errors/elaborate.ts`](../errors/elaborate.ts)) fills them in.
+`parse()` ([`../parser/index.ts`](../parser/index.ts)) elaborates lexer
+markers and stops before parsing if there are any.
+
+An error's `span` can reach further back than its `text`, so that the
+message points at the cause. For `"a ${b`, the L0007 error spans from `${`
+to the end of input, but its `text` is empty: `${` and `b` already belong to
+earlier tokens.
+
+## Making changes
+
+To add a keyword:
+
+1. Add a `KW_*` kind, with its comment, to `TokenKind` in `token.ts`.
+2. Add the kind to `SYNTAX_CLASSES` in the same file. TypeScript requires an
+   entry for every kind.
+3. Add its spelling to `KEYWORDS` in `keywords.ts`.
+
+To add an operator, do steps 1 and 2, then add its spelling to `SYMBOLS` in
+`symbols.ts`, above any shorter symbol it starts with.
+
+The tests live in
+[`test/lexer/lexer.test.ts`](../../test/lexer/lexer.test.ts). Run them with
+the rest of the suite using `npm test`.
