@@ -1,4 +1,5 @@
 import type { Span } from '../lexer/token.js';
+import { ESCAPES } from '../lexer/escapes.js';
 
 // A multiline """..."""  string's raw text, collected chunk by chunk while
 // parsing (src/parser/expr.ts parseMultilineStringTemplate) — `raw` is
@@ -101,11 +102,8 @@ const stripMargin = (line: string, margin: number, span: Span, errors: DedentErr
   return line.slice(margin);
 };
 
-// The same escapes readStringChunk resolves inline for a single-line string
-// (design.md §4) — deferred to here for a multiline one, since the lexer
-// copies '\' + the next character through raw (readMultilineChunk), which
-// is what guarantees every '\n' reaching stripMargin above is a real source
-// newline, never one this function is about to produce.
+// Runs after stripMargin, so every '\n' that stripMargin saw was a real source
+// newline (the lexer copies escapes through raw, see readMultilineChunk).
 const resolveEscapes = (text: string, span: Span, errors: DedentError[]): string => {
   let out = '';
   for (let i = 0; i < text.length; i++) {
@@ -114,16 +112,12 @@ const resolveEscapes = (text: string, span: Span, errors: DedentError[]): string
       out += ch;
       continue;
     }
-    const esc = text[i + 1];
     i++;
-    switch (esc) {
-      case 'n': out += '\n'; break;
-      case 't': out += '\t'; break;
-      case 'r': out += '\r'; break;
-      case '"': out += '"'; break;
-      case '\\': out += '\\'; break;
-      case '$': out += '$'; break;
-      default: errors.push({ code: 'L0001', span }); break;
+    const escaped = ESCAPES.get(text[i] ?? '');
+    if (escaped === undefined) {
+      errors.push({ code: 'L0001', span });
+    } else {
+      out += escaped;
     }
   }
   return out;

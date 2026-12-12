@@ -1,10 +1,12 @@
+// Approved
+
 export type TokenKind =
   | 'INT_LIT'        // a sequence of decimal digits: 0, 42, 1000
   | 'FLOAT_LIT'      // a decimal number with a dot: 0.5, 3.14, 1.0
   | 'STR_PART'       // a chunk of string text immediately followed by '${' — an interpolation hole comes next
   | 'STR_PART_END'   // a chunk of string text that runs to the closing '"' — the string ends here
   | 'MSTR_PART'      // like STR_PART, but inside a multiline """..."""  string — raw, undedented text
-  | 'MSTR_PART_END'  // like STR_PART_END, but for """..."""  — carries `margin` (see Token below)
+  | 'MSTR_PART_END'  // like STR_PART_END, but for """..."""  — carries `dedentMargin` (see Token below)
   | 'BOOL_LIT'       // True or False
   | 'NONE_LIT'       // None
   | 'DONE_LIT'       // Done — the unit constructor
@@ -173,18 +175,14 @@ export interface Span {
 
 export interface Token {
   kind: TokenKind;
-  // The token's semantic content — what the parser reads. For most tokens this
-  // is identical to `text`, but for string parts it's the *decoded* value
-  // (escapes resolved, delimiters/'${' dropped) while `text` stays raw.
+  // What the parser reads. Same as `text`, except string parts are decoded
+  // (escapes resolved, delimiters and '${' dropped).
   value: string;
-  // The exact source characters this token spans, trivia and delimiters
-  // included. The lexer is lossless: concatenating every token's `text` in
-  // order reconstructs the source 1:1 (see Lexer.tokenize). `value` may differ
-  // (decoded strings); `text` never does.
+  // The raw source this token covers, delimiters included. Joining every
+  // token's `text` reproduces the source exactly (see Lexer.tokenize).
   text: string;
   span: Span;
-  // Only set on MSTR_PART_END: the column of the closing '"""' — how many
-  // characters precede it on its own line, and so how many leading
-  // characters to dedent from every line of the string
+  // MSTR_PART_END only: how many characters precede the closing '"""' on its
+  // line — the margin to dedent from every line of the string.
   dedentMargin?: number;
 }

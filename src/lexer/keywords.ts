@@ -1,6 +1,7 @@
 // Approved
 
 import type { TokenKind } from './token.js';
+import { isUpper } from './chars.js';
 
 export const KEYWORDS: Map<string, TokenKind> = new Map([
   ['div', 'KW_DIV'],
@@ -38,11 +39,9 @@ export const CONSTRUCTORS: Map<string, TokenKind> = new Map([
   ['Done', 'DONE_LIT'],
 ]);
 
-export const resolveWord = (word: string): TokenKind | null => {
-  const firstCh = word[0] ?? '';
-  if (firstCh >= 'A' && firstCh <= 'Z') {
+export const resolveWord = (word: string): TokenKind => {
+  if (isUpper(word[0] ?? '')) {
     return CONSTRUCTORS.get(word) ?? 'TYPE_NAME';
   }
-
   return KEYWORDS.get(word) ?? 'SLOT';
-}
+};
