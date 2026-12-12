@@ -1,3 +1,4 @@
+import type { ErrorCode } from '../errors/index.js';
 import type { Expr } from '../parser/ast.js';
 import type { Span } from '../lexer/token.js';
 import type { TypedExpr } from '../parser/typed-ast.js';
@@ -33,7 +34,7 @@ import { synth, joinElementTypes } from './synth.js';
 export const check = (
   expr: Expr, expected: AscentType, env: TypeEnv, diagnostics: Diagnostics,
   related: { role: string; span: Span }[] = [],
-  code = 'T0001',
+  code: ErrorCode = 'T0001',
 ): TypedExpr => {
   if (expr.kind === 'list' && expr.elements.length === 0 && expected.kind === 'List') {
     return { kind: 'list', elements: [], type: expected, span: expr.span };

@@ -1,3 +1,4 @@
+import type { ErrorCode } from '../errors/index.js';
 import type { Span } from '../lexer/token.js';
 import { ESCAPES } from '../lexer/escapes.js';
 
@@ -11,7 +12,7 @@ export interface RawChunk {
 }
 
 export interface DedentError {
-  code: string;
+  code: ErrorCode;
   span: Span;
 }
 

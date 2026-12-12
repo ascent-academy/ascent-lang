@@ -1,9 +1,10 @@
 import type { Span } from '../lexer/token.js';
+import type { ErrorCode } from './index.js';
 
 // A raw error a stage records as it runs: just a code and enough data for
 // elaborate.ts to render the message later from the error's .yml row.
 export interface Marker {
-  code: string;
+  code: ErrorCode;
   span: Span;
   related?: RelatedMarker[];
   // Named values a stage knows but the source can't reconstruct — chiefly the

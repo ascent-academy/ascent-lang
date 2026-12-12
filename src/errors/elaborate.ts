@@ -1,6 +1,6 @@
 import { byCode } from './index.js';
 import type { ErrorCode } from './index.js';
-import type { Category, ErrorEntry, Example, When } from './types.js';
+import type { Category, Example, When } from './types.js';
 import type { Span } from '../lexer/token.js';
 import type { Marker } from './marker.js';
 
@@ -18,7 +18,7 @@ export interface LabeledSpan {
 }
 
 export interface Diagnostic {
-  code: string;
+  code: ErrorCode;
   category: Category;
   severity: 'error';
   message: string;
@@ -44,10 +44,7 @@ const matches = (when: When, found: string): boolean =>
   (when.startsWith === undefined || found.startsWith(when.startsWith));
 
 export function elaborate(marker: Marker, source: string): Diagnostic {
-  const entry: ErrorEntry | undefined = byCode[marker.code as ErrorCode];
-  if (entry === undefined) {
-    throw new Error(`Unregistered error code: ${marker.code}`); // dev-time typo guard
-  }
+  const entry = byCode[marker.code];
 
   const span = marker.span;
   const found = source.slice(span.start.offset, span.end.offset);

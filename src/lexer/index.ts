@@ -1,3 +1,4 @@
+import type { ErrorCode } from '../errors/index.js';
 import type { Marker } from '../errors/marker.js';
 import type { Position, Span, Token, TokenKind } from './token.js';
 import { isDigit, isAlpha, isAlphaNum, isWhitespace } from './chars.js';
@@ -255,7 +256,7 @@ export class Lexer {
     return { kind, value: this.c.slice(start), span: this.c.spanFrom(start) };
   }
 
-  private error(code: string, span: Span): RawToken {
+  private error(code: ErrorCode, span: Span): RawToken {
     this.errorMarkers.push({ code, span });
     return { kind: 'ERROR', value: '', span };
   }

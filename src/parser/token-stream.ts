@@ -1,4 +1,5 @@
 import type { Token, TokenKind, Span } from '../lexer/token.js';
+import type { ErrorCode } from '../errors/index.js';
 import type { Marker, RelatedMarker } from '../errors/marker.js';
 import { isTrivia } from '../lexer/token.js';
 
@@ -44,7 +45,7 @@ export class TokenStream {
   // Record a diagnostic at a given span. The one place productions push
   // to the error log when they need to report something expect() can't
   // express (e.g. "this token was fine but the *next* thing is wrong").
-  public report(code: string, span: Span, related?: RelatedMarker[]): void {
+  public report(code: ErrorCode, span: Span, related?: RelatedMarker[]): void {
     const marker: Marker = { code, span };
     if (related !== undefined && related.length > 0) marker.related = related;
     this.errors.push(marker);
@@ -54,7 +55,7 @@ export class TokenStream {
   // check in the grammar shares. Returns the consumed token, or records
   // `code` at the offending token's span and returns null. `related` carries
   // any supporting spans (e.g. the '(' this missing ')' should have closed).
-  public expect(kind: TokenKind, code: string, related?: RelatedMarker[]): Token | null {
+  public expect(kind: TokenKind, code: ErrorCode, related?: RelatedMarker[]): Token | null {
     const tok = this.peek();
     if (tok.kind !== kind) {
       this.report(code, tok.span, related);
@@ -110,7 +111,7 @@ export class TokenStream {
     parseItem: () => T | null,
     sep: TokenKind,
     close: TokenKind,
-    closeCode: string,
+    closeCode: ErrorCode,
     recover = false,
     openSpan: Span | null = null,
     stopAt?: TokenKind,

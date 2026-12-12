@@ -1,3 +1,4 @@
+import type { ErrorCode } from '../errors/index.js';
 import type { Expr, FieldInit, PathStep } from '../parser/ast.js';
 import type { Span } from '../lexer/token.js';
 import type { TypedExpr, TypedTemplatePart, TypedFieldInit, TypedWithUpdate, TypedPathStep, TypedTryElse } from '../parser/typed-ast.js';
@@ -394,7 +395,7 @@ export const synth = (expr: Expr, env: TypeEnv, diagnostics: Diagnostics): Typed
         // reaches here (it's a 'call' node). Otherwise the name simply isn't
         // declared (N0001).
         const importedModule = env.getImportedFn(expr.name);
-        let code = 'N0001';
+        let code: ErrorCode = 'N0001';
         if (env.getNamespace(expr.name) !== null) code = 'N0016';
         else if (
           ASYNC_FUNCTIONS[expr.name] !== undefined

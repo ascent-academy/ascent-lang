@@ -1,4 +1,5 @@
 import type { Span } from '../lexer/token.js';
+import type { ErrorCode } from '../errors/index.js';
 import type { Marker } from '../errors/marker.js';
 import type { AscentType } from '../types/types.js';
 import { INVALID_TYPE, typeToString } from '../types/types.js';
@@ -40,7 +41,7 @@ export const requireArity = (expected: number, got: number, diagnostics: Diagnos
 // check just failed — so callers can fold it straight into the node they're
 // building instead of branching on a separate null case.
 export const typeMismatch = (
-  code: string, diagnostics: Diagnostics, span: Span, expected: AscentType, actual: AscentType,
+  code: ErrorCode, diagnostics: Diagnostics, span: Span, expected: AscentType, actual: AscentType,
   related: { role: string; span: Span }[] = [],
 ): AscentType => {
   diagnostics.error({

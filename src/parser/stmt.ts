@@ -1,3 +1,4 @@
+import type { ErrorCode } from '../errors/index.js';
 import type { Token } from '../lexer/token.js';
 import type { Expr, Statement, Block, If, Match, MatchArm, Pattern, LiteralPattern, TypeExpr, FieldDecl, VariantDecl, BindTarget, FieldPattern, ImportClause, ImportName } from './ast.js';
 import type { TokenStream } from './token-stream.js';
@@ -346,7 +347,7 @@ function parseRecordPattern(ts: TokenStream, typeNameTok: Token): BindTarget | n
 // '{' after it is an S0019, not a fall-through. `missingCode` is the error for a
 // token that's neither a name nor a pattern — S0007 after fix/mut, S0015 in a
 // 'for'.
-function parseBindTarget(ts: TokenStream, missingCode: string): BindTarget | null {
+function parseBindTarget(ts: TokenStream, missingCode: ErrorCode): BindTarget | null {
   const tok = ts.peek();
   if (tok.kind === 'SLOT') {
     ts.advance(); // consume slot name
