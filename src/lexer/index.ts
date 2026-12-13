@@ -249,11 +249,9 @@ export class Lexer {
         this.modeStack.pop();
         return this.error('L0005', start, frame.start);
       }
-      if (ch === '"' && this.c.peek(1) === '"' && this.c.peek(2) === '"') {
-        const margin = this.c.mark().column - 1;
-        this.c.match('"""');
+      if (this.c.match('"""')) {
         this.modeStack.pop();
-        return this.finishMultiline(frame, { token: this.token('MSTR_PART_END', start, value), lineStarts }, margin);
+        return this.finishMultiline(frame, { token: this.token('MSTR_PART_END', start, value), lineStarts });
       }
       if (this.openHole()) {
         const part = this.token('MSTR_PART', start, value);
@@ -271,9 +269,9 @@ export class Lexer {
     }
   }
 
-  private finishMultiline(frame: MultilineMode, last: MultilineChunk, margin: number): ValidToken {
+  private finishMultiline(frame: MultilineMode, last: MultilineChunk): ValidToken {
     const chunks = [...frame.chunks, last];
-    const { texts, errors } = dedent(chunks.map(({ token, lineStarts }) => ({ raw: token.value, lineStarts })), margin);
+    const { texts, errors } = dedent(chunks.map(({ token, lineStarts }) => ({ raw: token.value, lineStarts })));
     chunks.forEach(({ token }, i) => {
       token.value = texts[i] ?? token.value;
     });

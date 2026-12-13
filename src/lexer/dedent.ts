@@ -17,26 +17,28 @@ export interface DedentResult {
   errors: DedentError[];
 }
 
-export function dedent(chunks: RawChunk[], margin: number): DedentResult {
+export function dedent(chunks: RawChunk[]): DedentResult {
   const errors: DedentError[] = [];
   const raws = chunks.map(c => c.raw);
   const lineStarts = chunks.map(c => c.lineStarts);
+
+  let margin = '';
+  let closingSharesLine = true;
+  if (raws.length > 0) {
+    const last = raws[raws.length - 1]!;
+    const lastNewline = last.lastIndexOf('\n');
+    if (lastNewline !== -1 && last.slice(lastNewline + 1).trim() === '') {
+      margin = last.slice(lastNewline + 1);
+      raws[raws.length - 1] = last.slice(0, lastNewline);
+      closingSharesLine = false;
+    }
+  }
 
   let atLineStart = false;
   if (raws.length > 0 && raws[0]!.startsWith('\n')) {
     raws[0] = raws[0]!.slice(1);
     lineStarts[0] = lineStarts[0]!.slice(1);
     atLineStart = true;
-  }
-
-  let closingSharesLine = true;
-  if (raws.length > 0) {
-    const last = raws[raws.length - 1]!;
-    const lastNewline = last.lastIndexOf('\n');
-    if (lastNewline !== -1 && last.slice(lastNewline + 1).trim() === '') {
-      raws[raws.length - 1] = last.slice(0, lastNewline);
-      closingSharesLine = false;
-    }
   }
 
   const texts = raws.map((raw, i) => {
@@ -55,16 +57,16 @@ export function dedent(chunks: RawChunk[], margin: number): DedentResult {
   return { texts, errors };
 }
 
-const stripMargin = (line: string, margin: number, start: Position, errors: DedentError[]): string => {
+const stripMargin = (line: string, margin: string, start: Position, errors: DedentError[]): string => {
   if (line.trim() === '') {
-    return line.length > margin ? line.slice(margin) : '';
+    return line.length > margin.length ? line.slice(margin.length) : '';
   }
-  const prefix = line.slice(0, margin);
-  if (prefix.length < margin || prefix.trim() !== '') {
+  const prefix = line.slice(0, margin.length);
+  if (prefix.length < margin.length || prefix.trim() !== '') {
     errors.push({ code: 'L0006', span: spanOfLine(start, line) });
     return line;
   }
-  return line.slice(margin);
+  return line.slice(margin.length);
 };
 
 const spanOfLine = (start: Position, line: string): Span => ({

@@ -429,6 +429,16 @@ describe('Multiline strings', () => {
     assert.equal(tok?.value, 'hi');
   });
 
+  it('strips no margin when the closing """ shares its line with text', () => {
+    const src = '"""\n  hello\n  world"""';
+    assert.equal(new Lexer(src).tokenize().tokens[0]?.value, '  hello\n  world');
+    assert.deepEqual(errorSpans(src).markers, []);
+  });
+
+  it('drops a closing line of only whitespace right after the opening """', () => {
+    assert.equal(new Lexer('"""\n  """').tokenize().tokens[0]?.value, '');
+  });
+
   it('strips the margin from each chunk around a hole', () => {
     const chunks = significant('"""\n  a ${x}\n  b\n  """').filter((tok) => tok.kind.startsWith('MSTR'));
     assert.deepEqual(chunks.map((tok) => tok.value), ['a ', '\nb']);
