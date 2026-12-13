@@ -238,7 +238,7 @@ so `MSTR_PART_END` can spread it. `readBlockComment` returns its own
 
 ## Correctness
 
-### [ ] 6. Read CRLF as one line break in multiline strings
+### [x] 6. Read CRLF as one line break in multiline strings
 
 `readMultilineChunk` copies `\r` into `value` and `dedent()` recognises only
 `\n`. The same program gives a different string in a CRLF file: the line
@@ -264,6 +264,9 @@ Tests:
 Done when: a program holding `fix s = """`, `  hi`, `  """;` and
 `print("${s.length()}");` prints `2` with either line ending. Today the CRLF
 file prints `4`.
+
+Built differently: the rule also covers the character after a `\`, so a `\`
+before CRLF reads like one before LF. An extra lexer test pins it.
 
 ### [ ] 7. Give unknown escapes their own error and keep scanning
 
