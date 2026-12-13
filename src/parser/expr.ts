@@ -338,12 +338,8 @@ function parseAtom(ts: TokenStream): Expr | null {
     };
   }
 
-  if (tok.kind === 'STR_PART' || tok.kind === 'STR_PART_END') {
+  if (isStringChunk(tok.kind)) {
     return parseStringTemplate(ts);
-  }
-
-  if (tok.kind === 'MSTR_PART' || tok.kind === 'MSTR_PART_END') {
-    return parseMultilineStringTemplate(ts);
   }
 
   if (tok.kind === 'BOOL_LIT') {
@@ -642,16 +638,18 @@ function parseFnBody(ts: TokenStream): Block | null {
 }
 
 // A String's chunks and holes: 'STR_PART' text, then an expression, then the
-// next chunk, alternating until 'STR_PART_END' closes the string. The lexer
-// guarantees the token right after a hole's expression is always another
-// chunk token (it silently swallows the hole-closing '}' and resumes
-// chunk-scanning, mirroring how the closing '"' is swallowed) — so parsing a
-// hole is just an ordinary parseExpr call, no bespoke closing-token handling.
-// A String with no holes at all (a single STR_PART_END) collapses to the
-// plain literal node, unchanged from before this feature existed.
+// next chunk, alternating until 'STR_PART_END' closes the string. A multiline
+// """...""" string has the same shape in 'MSTR_PART' and 'MSTR_PART_END'
+// chunks, whose values are already final. The lexer guarantees the token
+// right after a hole's expression is always another chunk token (it silently
+// swallows the hole-closing '}' and resumes chunk-scanning, mirroring how the
+// closing '"' is swallowed) — so parsing a hole is just an ordinary parseExpr
+// call, no bespoke closing-token handling. A String with no holes at all (a
+// single closing chunk) collapses to the plain literal node, unchanged from
+// before this feature existed.
 function parseStringTemplate(ts: TokenStream): Expr | null {
   const first = ts.advance(); // consume the opening chunk
-  if (first.kind === 'STR_PART_END') {
+  if (endsString(first.kind)) {
     return { kind: 'literal', valueType: 'String', value: first.value, span: first.span };
   }
 
@@ -665,7 +663,7 @@ function parseStringTemplate(ts: TokenStream): Expr | null {
     parts.push({ kind: 'hole', expr: hole });
 
     const chunk = ts.peek();
-    if (chunk.kind !== 'STR_PART' && chunk.kind !== 'STR_PART_END') {
+    if (!isStringChunk(chunk.kind)) {
       // The hole's expression stopped before the lexer's forced closing
       // point (e.g. '${ 1 2 }' — two atoms, no operator between them) —
       // there's leftover content the hole can't hold.
@@ -675,50 +673,18 @@ function parseStringTemplate(ts: TokenStream): Expr | null {
     ts.advance();
     parts.push({ kind: 'text', value: chunk.value });
     end = chunk.span.end;
-    if (chunk.kind === 'STR_PART_END') break;
+    if (endsString(chunk.kind)) break;
   }
 
   return { kind: 'template', parts, span: { start, end } };
 }
 
-// A multiline """..."""  string's chunks and holes — the same alternating
-// shape as parseStringTemplate above. The lexer has already stripped the
-// margin and decoded escapes, so each chunk's value is final.
-function parseMultilineStringTemplate(ts: TokenStream): Expr | null {
-  const first = ts.advance(); // consume the opening chunk
-  const start = first.span.start;
-  const texts: string[] = [first.value];
-  const holes: Expr[] = [];
-  let end = first.span.end;
-  let last = first;
+function isStringChunk(kind: TokenKind): boolean {
+  return kind === 'STR_PART' || kind === 'MSTR_PART' || endsString(kind);
+}
 
-  while (last.kind !== 'MSTR_PART_END') {
-    const hole = parseExpr(ts);
-    if (hole === null) return null;
-    holes.push(hole);
-
-    const chunk = ts.peek();
-    if (chunk.kind !== 'MSTR_PART' && chunk.kind !== 'MSTR_PART_END') {
-      // Same S0014 as a single-line hole: leftover content the hole can't hold.
-      ts.report('S0014', chunk.span);
-      return null;
-    }
-    ts.advance();
-    texts.push(chunk.value);
-    end = chunk.span.end;
-    last = chunk;
-  }
-
-  if (holes.length === 0) {
-    return { kind: 'literal', valueType: 'String', value: texts[0]!, span: { start, end } };
-  }
-
-  const parts: TemplatePart[] = [];
-  for (let i = 0; i < texts.length; i++) {
-    parts.push({ kind: 'text', value: texts[i]! });
-    if (i < holes.length) parts.push({ kind: 'hole', expr: holes[i]! });
-  }
-  return { kind: 'template', parts, span: { start, end } };
+function endsString(kind: TokenKind): boolean {
+  return kind === 'STR_PART_END' || kind === 'MSTR_PART_END';
 }
 
 // 'name(arg, arg, …)' — callee token already consumed by parseAtom.
