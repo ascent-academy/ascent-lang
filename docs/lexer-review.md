@@ -203,7 +203,7 @@ Built differently:
   replace step 1's check that only `ERROR` and `EOF` have empty `text`.
 - The REPL's token line no longer shows L0007; its diagnostic still prints.
 
-### [ ] 5. Put the error code on `ERROR` tokens
+### [x] 5. Put the error code on `ERROR` tokens
 
 The REPL pairs `ERROR` tokens with markers by index, which is right only
 while every marker without a token comes last. Steps 7 and 10 break that.
@@ -229,6 +229,12 @@ Tests:
 
 Done when: `printf '$ 1\n' | npx tsx src/index.ts` still prints
 `[L0001]  ·  [INT_LIT "1"]`.
+
+Built differently: the variants are named `ErrorToken` and `ValidToken`, and
+`ValidKind`, every kind but `ERROR`, types the keyword and symbol tables,
+`resolveWord`, `matchSymbol` and `token()`. `token()` returns a `ValidToken`
+so `MSTR_PART_END` can spread it. `readBlockComment` returns its own
+`BLOCK_COMMENT` token; the `report()` call was already there from step 4.
 
 ## Correctness
 
