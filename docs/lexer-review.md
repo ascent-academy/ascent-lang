@@ -649,7 +649,7 @@ prints nothing.
 Built differently: the two new files have no `// Approved` line, since no
 one has approved them yet; see open question 5.
 
-### [ ] 18. Replace `new Lexer(src).tokenize()` with `tokenize(src)`
+### [x] 18. Replace `new Lexer(src).tokenize()` with `tokenize(src)`
 
 A `Lexer` is single-use: a second `tokenize()` call returns only `EOF`.
 
@@ -668,6 +668,10 @@ Tests:
 - Every existing lexer test, migrated to `tokenize(src)`.
 
 Done when: `grep -rn "new Lexer" src test` prints nothing.
+
+Built differently: the grep prints one line, `tokenize` itself in
+`src/lexer/index.ts`, which is the one place left that makes a `Lexer`.
+`src/dbg.ts`, added after this plan, moved to `tokenize(src)` as well.
 
 ## Hardening and docs
 
