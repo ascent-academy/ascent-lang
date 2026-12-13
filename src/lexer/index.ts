@@ -94,7 +94,7 @@ export class Lexer {
     if (isAlpha(ch)) {
       return this.readWord();
     }
-    if (ch === '.' && isDigit(this.c.peek(1))) {
+    if (ch === '.' && isDigit(this.c.peek(1)) && !this.followsValue()) {
       return this.readLeadingDotNumber();
     }
     if (ch === '"') {
@@ -131,6 +131,11 @@ export class Lexer {
     }
 
     return this.token(points === 0 ? 'INT_LIT' : 'FLOAT_LIT', start);
+  }
+
+  private followsValue(): boolean {
+    const before = this.c.peek(-1);
+    return isAlphaNum(before) || before === ')' || before === ']' || before === '"';
   }
 
   private readLeadingDotNumber(): Token {

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { Lexer } from '../../src/lexer/index.js';
 import { isTrivia, syntaxClass } from '../../src/lexer/token.js';
 import type { Span, TokenKind } from '../../src/lexer/token.js';
+import { elaborate } from '../../src/errors/elaborate.js';
 
 // The lexer is lossless, so its raw output carries whitespace/comment trivia.
 // These tests care about the significant tokens (what the parser sees, once
@@ -148,6 +149,22 @@ describe('Lexer', () => {
 
   it('reports L0002 for a number with an underscore', () => {
     assert.deepEqual(errorSpans('1_000').markers.map(([code]) => code), ['L0002']);
+  });
+
+  it('reads a dot and digits after a name, ), ] or " as a DOT and a number', () => {
+    for (const src of ['xs.5', 'f(x).5', 'xs[0].5', '"ab".5']) {
+      assert.deepEqual(kinds(src).slice(-3), ['DOT', 'INT_LIT', 'EOF'], src);
+      assert.deepEqual(errorSpans(src).markers, [], src);
+    }
+  });
+
+  it('reports L0003 with the fix 0.5 where a number can start', () => {
+    for (const src of ['.5', '(.5)', '1 + .5', 'x = .5']) {
+      const { errorMarkers } = new Lexer(src).tokenize();
+      const at = src.indexOf('.5');
+      assert.deepEqual(errorSpans(src).markers, [['L0003', at, at + 2]], src);
+      assert.equal(elaborate(errorMarkers[0]!, src).fix?.replacement, '0.5', src);
+    }
   });
 
   it('reads two dots after a number as a range', () => {
