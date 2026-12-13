@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { Lexer } from '../../src/lexer/index.js';
+import { tokenize } from '../../src/lexer/index.js';
 import type { LexResult } from '../../src/lexer/index.js';
 import type { Token } from '../../src/lexer/token.js';
 import type { Position, Span } from '../../src/span.js';
@@ -47,10 +47,10 @@ const positionAt = (src: string, offset: number): Position => {
   };
 };
 
-const tokenize = (src: string, label: string): LexResult => {
+const tokenizeWithLabel = (src: string, label: string): LexResult => {
   let result: LexResult = { tokens: [], errorMarkers: [] };
   assert.doesNotThrow(() => {
-    result = new Lexer(src).tokenize();
+    result = tokenize(src);
   }, label);
   return result;
 };
@@ -87,7 +87,7 @@ const assertErrorCodes = (tokens: Token[], markers: Marker[], label: string): vo
 
 const assertInvariants = (src: string): void => {
   const label = JSON.stringify(src);
-  const { tokens, errorMarkers } = tokenize(src, label);
+  const { tokens, errorMarkers } = tokenizeWithLabel(src, label);
 
   assert.equal(tokens.map((tok) => tok.text).join(''), src, `${label}: joined text`);
 

@@ -15,13 +15,15 @@ export interface LexResult {
   errorMarkers: Marker[];
 }
 
+export const tokenize = (src: string): LexResult => new Lexer(src).tokenize();
+
 type StringMode = { kind: 'string'; start: Position };
 type MultilineChunk = { token: ValidToken; lineStarts: Position[] };
 type MultilineMode = { kind: 'mstring'; start: Position; chunks: MultilineChunk[] };
 type InterpMode = { kind: 'interp'; depth: number; start: Position };
 type LexMode = StringMode | MultilineMode | InterpMode;
 
-export class Lexer {
+class Lexer {
   private c: Cursor;
   private errorMarkers: Marker[] = [];
   private modeStack: LexMode[] = [];

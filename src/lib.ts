@@ -31,7 +31,7 @@
 //   const { program } = parseTokens(tokens);
 //   const { program: typedProgram } = typecheck(program!);
 
-export { Lexer } from './lexer/index.js';
+export { tokenize } from './lexer/index.js';
 export type { LexResult } from './lexer/index.js';
 
 // The token surface, for tools that consume the (lossless) token stream

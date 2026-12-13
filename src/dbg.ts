@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { elaborate } from './errors/elaborate.js';
 import type { Marker } from './errors/marker.js';
 import { renderTerminal } from './errors/render.js';
-import { Lexer } from './lexer/index.js';
+import { tokenize } from './lexer/index.js';
 import type { Token } from './lexer/token.js';
 import { parseTokens } from './parser/index.js';
 import { formatStmt } from './parser/printer.js';
@@ -39,13 +39,13 @@ const formatTokens = (tokens: Token[]): string[] => {
 };
 
 const printTokens = (src: string): Marker[] => {
-  const { tokens, errorMarkers } = new Lexer(src).tokenize();
+  const { tokens, errorMarkers } = tokenize(src);
   console.log(formatTokens(tokens).join('\n'));
   return errorMarkers;
 };
 
 const printTree = (src: string): Marker[] => {
-  const lexed = new Lexer(src).tokenize();
+  const lexed = tokenize(src);
   const { program, errorMarkers } = parseTokens(lexed.tokens);
   if (program !== null && program.args.length > 0) {
     console.log(`Program (${program.args.map((arg) => `${arg.name}: ${arg.type}`).join(', ')})`);

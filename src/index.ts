@@ -2,7 +2,7 @@
 import { createInterface } from 'node:readline/promises';
 import { readFile } from 'node:fs/promises';
 import chalk from 'chalk';
-import { Lexer } from './lexer/index.js';
+import { tokenize } from './lexer/index.js';
 import { isTrivia } from './lexer/token.js';
 import { parse, parseTokens } from './parser/index.js';
 import { typecheck, TypeEnv } from './check/index.js';
@@ -152,7 +152,7 @@ const runRepl = async (): Promise<void> => {
     rl.setPrompt(PROMPT);
     rl.prompt();
     for await (const line of rl) {
-      const lexResult = new Lexer(line).tokenize();
+      const lexResult = tokenize(line);
       const tokenParts = lexResult.tokens
         .filter(tok => tok.kind !== 'EOF' && !isTrivia(tok.kind))
         .map(tok => {

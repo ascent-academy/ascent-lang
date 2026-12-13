@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { Lexer } from '../../src/lexer/index.js';
+import { tokenize } from '../../src/lexer/index.js';
 import { isTrivia } from '../../src/lexer/token.js';
 import { syntaxClass } from '../../src/lexer/syntax-class.js';
 import type { TokenKind } from '../../src/lexer/token.js';
@@ -12,14 +12,14 @@ import { testCapabilities } from '../support/test-host.js';
 // These tests care about the significant tokens (what the parser sees, once
 // TokenStream has filtered trivia), so the helper drops trivia the same way.
 function kinds(src: string): TokenKind[] {
-  return new Lexer(src).tokenize().tokens
+  return tokenize(src).tokens
     .filter((tok) => !isTrivia(tok.kind))
     .map((tok) => tok.kind);
 }
 
 // The significant tokens (trivia dropped), for tests that index into them.
 function significant(src: string) {
-  return new Lexer(src).tokenize().tokens.filter((tok) => !isTrivia(tok.kind));
+  return tokenize(src).tokens.filter((tok) => !isTrivia(tok.kind));
 }
 
 function offsets(span: Span): [number, number] {
@@ -28,7 +28,7 @@ function offsets(span: Span): [number, number] {
 
 // Each marker as [code, start, end], and each ERROR token as [start, end].
 function errorSpans(src: string) {
-  const { tokens, errorMarkers } = new Lexer(src).tokenize();
+  const { tokens, errorMarkers } = tokenize(src);
   return {
     markers: errorMarkers.map((marker) => [marker.code, ...offsets(marker.span)]),
     tokens: tokens.filter((tok) => tok.kind === 'ERROR').map((tok) => offsets(tok.span)),
@@ -36,6 +36,11 @@ function errorSpans(src: string) {
 }
 
 describe('Lexer', () => {
+  it('returns the same result when called twice on one source', () => {
+    const src = 'fix s = "a ${b} c";\n$';
+    assert.deepEqual(tokenize(src), tokenize(src));
+  });
+
   it('tokenizes an empty source as just EOF', () => {
     assert.deepEqual(kinds(''), ['EOF']);
   });
@@ -45,7 +50,7 @@ describe('Lexer', () => {
   });
 
   it('tokenizes a string literal with no interpolation as one STR_PART_END', () => {
-    const [tok] = new Lexer('"hello"').tokenize().tokens;
+    const [tok] = tokenize('"hello"').tokens;
     assert.equal(tok?.kind, 'STR_PART_END');
     assert.equal(tok?.value, 'hello');
   });
@@ -74,7 +79,7 @@ describe('Lexer', () => {
 
   it('puts the error code on the ERROR token', () => {
     const codeOfFirst = (src: string) => {
-      const [tok] = new Lexer(src).tokenize().tokens;
+      const [tok] = tokenize(src).tokens;
       return tok?.kind === 'ERROR' ? tok.code : tok?.kind;
     };
     assert.deepEqual(
@@ -84,13 +89,13 @@ describe('Lexer', () => {
   });
 
   it('reports an error marker for an unrecognised character', () => {
-    const { tokens, errorMarkers } = new Lexer('$').tokenize();
+    const { tokens, errorMarkers } = tokenize('$');
     assert.equal(tokens[0]?.kind, 'ERROR');
     assert.equal(errorMarkers[0]?.code, 'L0001');
   });
 
   it('reads an unrecognised emoji as one ERROR, not two halves', () => {
-    const { tokens } = new Lexer('😀').tokenize();
+    const { tokens } = tokenize('😀');
     assert.deepEqual(tokens.map((tok) => [tok.kind, tok.text]), [['ERROR', '😀'], ['EOF', '']]);
     assert.deepEqual(errorSpans('😀').markers, [['L0001', 0, 2]]);
     assert.deepEqual(tokens[1]?.span.start, { offset: 2, line: 1, column: 3 });
@@ -99,7 +104,7 @@ describe('Lexer', () => {
   it('offers a normal space in place of a non-breaking one', () => {
     const src = 'fix x = 1';
     assert.deepEqual(errorSpans(src).markers, [['L0001', 3, 4]]);
-    const [marker] = new Lexer(src).tokenize().errorMarkers;
+    const [marker] = tokenize(src).errorMarkers;
     assert.equal(marker && elaborate(marker, src).fix?.replacement, ' ');
   });
 
@@ -108,7 +113,7 @@ describe('Lexer', () => {
   });
 
   it('reads an emoji in a string as text', () => {
-    const { tokens, errorMarkers } = new Lexer('"😀"').tokenize();
+    const { tokens, errorMarkers } = tokenize('"😀"');
     assert.equal(tokens[0]?.kind, 'STR_PART_END');
     assert.equal(tokens[0]?.value, '😀');
     assert.deepEqual(errorMarkers, []);
@@ -125,7 +130,7 @@ describe('Lexer', () => {
   });
 
   it('resolves escape sequences in a string literal', () => {
-    const [tok] = new Lexer(String.raw`"a\nb\tc\\d\"e"`).tokenize().tokens;
+    const [tok] = tokenize(String.raw`"a\nb\tc\\d\"e"`).tokens;
     assert.equal(tok?.kind, 'STR_PART_END');
     assert.equal(tok?.value, 'a\nb\tc\\d"e');
   });
@@ -153,13 +158,13 @@ describe('Lexer', () => {
   });
 
   it('reports L0004 for a string unterminated at EOF', () => {
-    const { tokens, errorMarkers } = new Lexer('"abc').tokenize();
+    const { tokens, errorMarkers } = tokenize('"abc');
     assert.equal(tokens[0]?.kind, 'ERROR');
     assert.equal(errorMarkers[0]?.code, 'L0004');
   });
 
   it('reports L0004 for a string unterminated at a newline', () => {
-    const { tokens, errorMarkers } = new Lexer('"abc\ndef"').tokenize();
+    const { tokens, errorMarkers } = tokenize('"abc\ndef"');
     assert.equal(tokens[0]?.kind, 'ERROR');
     assert.equal(errorMarkers[0]?.code, 'L0004');
   });
@@ -172,7 +177,7 @@ describe('Lexer', () => {
   });
 
   it('reports L0002 for a number glued to a letter', () => {
-    const { tokens, errorMarkers } = new Lexer('123abc').tokenize();
+    const { tokens, errorMarkers } = tokenize('123abc');
     assert.equal(tokens[0]?.kind, 'ERROR');
     assert.equal(errorMarkers[0]?.code, 'L0002');
   });
@@ -196,7 +201,7 @@ describe('Lexer', () => {
 
   it('reports L0003 with the fix 0.5 where a number can start', () => {
     for (const src of ['.5', '(.5)', '1 + .5', 'x = .5']) {
-      const { errorMarkers } = new Lexer(src).tokenize();
+      const { errorMarkers } = tokenize(src);
       const at = src.indexOf('.5');
       assert.deepEqual(errorSpans(src).markers, [['L0003', at, at + 2]], src);
       assert.equal(elaborate(errorMarkers[0]!, src).fix?.replacement, '0.5', src);
@@ -209,7 +214,7 @@ describe('Lexer', () => {
   });
 
   it('reports L0003 for a leading-dot float', () => {
-    const { tokens, errorMarkers } = new Lexer('.5').tokenize();
+    const { tokens, errorMarkers } = tokenize('.5');
     assert.equal(tokens[0]?.kind, 'ERROR');
     assert.equal(errorMarkers[0]?.code, 'L0003');
   });
@@ -241,13 +246,13 @@ describe('Lexer', () => {
   });
 
   it('reports L0008 for a block comment unterminated at EOF, with no ERROR token', () => {
-    const { tokens, errorMarkers } = new Lexer('1 #[ never closed').tokenize();
+    const { tokens, errorMarkers } = tokenize('1 #[ never closed');
     assert.deepEqual(tokens.map((tok) => tok.kind), ['INT_LIT', 'WHITESPACE', 'BLOCK_COMMENT', 'EOF']);
     assert.deepEqual(errorMarkers.map((marker) => marker.code), ['L0008']);
   });
 
   it('reports L0008 for a nested block comment missing its outer close', () => {
-    const { errorMarkers } = new Lexer('#[ outer #[ inner ]# unclosed').tokenize();
+    const { errorMarkers } = tokenize('#[ outer #[ inner ]# unclosed');
     assert.equal(errorMarkers[0]?.code, 'L0008');
   });
 });
@@ -265,7 +270,7 @@ describe('Wrong quotes', () => {
 
   it('explains single, curly single and curly double quotes differently', () => {
     const explain = (src: string) => {
-      const [marker] = new Lexer(src).tokenize().errorMarkers;
+      const [marker] = tokenize(src).errorMarkers;
       return marker && elaborate(marker, src).explanation;
     };
     const explanations = ["'Ann'", '‘Ann’', '“Ann”', '”Ann”'].map(explain);
@@ -320,7 +325,7 @@ describe('Interpolation', () => {
   });
 
   it('carries the right text in each chunk around a hole', () => {
-    const { tokens } = new Lexer('"Hi ${name}!"').tokenize();
+    const { tokens } = tokenize('"Hi ${name}!"');
     assert.equal(tokens[0]?.value, 'Hi ');
     assert.equal(tokens[2]?.value, '!');
   });
@@ -347,13 +352,13 @@ describe('Interpolation', () => {
   });
 
   it('treats a lone $ as a literal character', () => {
-    const [tok] = new Lexer('"$5"').tokenize().tokens;
+    const [tok] = tokenize('"$5"').tokens;
     assert.equal(tok?.kind, 'STR_PART_END');
     assert.equal(tok?.value, '$5');
   });
 
   it('resolves \\$ to a literal $ so it does not start a hole', () => {
-    const [tok] = new Lexer(String.raw`"\${literal}"`).tokenize().tokens;
+    const [tok] = tokenize(String.raw`"\${literal}"`).tokens;
     assert.equal(tok?.kind, 'STR_PART_END');
     assert.equal(tok?.value, '${literal}');
   });
@@ -394,7 +399,7 @@ describe('Interpolation', () => {
 
 describe('Multiline strings', () => {
   it('tokenizes an empty """..."""  as one MSTR_PART_END', () => {
-    const [tok] = new Lexer('""""""').tokenize().tokens;
+    const [tok] = tokenize('""""""').tokens;
     assert.equal(tok?.kind, 'MSTR_PART_END');
     assert.equal(tok?.value, '');
   });
@@ -404,58 +409,58 @@ describe('Multiline strings', () => {
   });
 
   it('keeps a real newline as ordinary content, not a stop condition', () => {
-    const [tok] = new Lexer('"""a\nb"""').tokenize().tokens;
+    const [tok] = tokenize('"""a\nb"""').tokens;
     assert.equal(tok?.kind, 'MSTR_PART_END');
     assert.equal(tok?.value, 'a\nb');
   });
 
   it('reads CRLF as one line break in the value and keeps both in the text', () => {
-    const { tokens } = new Lexer('"""a\r\nb"""').tokenize();
+    const { tokens } = tokenize('"""a\r\nb"""');
     assert.equal(tokens[0]?.value, 'a\nb');
     assert.equal(tokens.map((tok) => tok.text).join(''), '"""a\r\nb"""');
   });
 
   it('keeps a lone CR in the value', () => {
-    const [tok] = new Lexer('"""a\rb"""').tokenize().tokens;
+    const [tok] = tokenize('"""a\rb"""').tokens;
     assert.equal(tok?.value, 'a\rb');
   });
 
   it('reads a backslash before CRLF like one before LF', () => {
-    const [tok] = new Lexer('"""a\\\r\nb"""').tokenize().tokens;
+    const [tok] = tokenize('"""a\\\r\nb"""').tokens;
     assert.equal(tok?.value, 'a\\\nb');
   });
 
   it('strips the margin of the closing """ from the value', () => {
-    const [tok] = new Lexer('"""\n    hi\n    """').tokenize().tokens;
+    const [tok] = tokenize('"""\n    hi\n    """').tokens;
     assert.equal(tok?.kind, 'MSTR_PART_END');
     assert.equal(tok?.value, 'hi');
   });
 
   it('strips no margin when the closing """ shares its line with text', () => {
     const src = '"""\n  hello\n  world"""';
-    assert.equal(new Lexer(src).tokenize().tokens[0]?.value, '  hello\n  world');
+    assert.equal(tokenize(src).tokens[0]?.value, '  hello\n  world');
     assert.deepEqual(errorSpans(src).markers, []);
   });
 
   it('drops a closing line of only whitespace right after the opening """', () => {
-    assert.equal(new Lexer('"""\n  """').tokenize().tokens[0]?.value, '');
+    assert.equal(tokenize('"""\n  """').tokens[0]?.value, '');
   });
 
   it('strips a margin of tabs', () => {
-    assert.equal(new Lexer('"""\n\thello\n\t"""').tokenize().tokens[0]?.value, 'hello');
-    assert.equal(new Lexer('"""\n\t\thello\n\t"""').tokenize().tokens[0]?.value, '\thello');
+    assert.equal(tokenize('"""\n\thello\n\t"""').tokens[0]?.value, 'hello');
+    assert.equal(tokenize('"""\n\t\thello\n\t"""').tokens[0]?.value, '\thello');
   });
 
   it('reports L0012 for a line indented with other whitespace than the margin', () => {
     for (const src of ['"""\n    hello\n\t"""', '"""\n\thello\n    """']) {
-      const { errorMarkers } = new Lexer(src).tokenize();
+      const { errorMarkers } = tokenize(src);
       assert.deepEqual(errorMarkers.map((marker) => [marker.code, marker.span.start.line]), [['L0012', 2]], src);
     }
   });
 
   it('still exempts a blank line from the margin', () => {
     const src = '"""\n\tone\n\n\ttwo\n\t"""';
-    assert.equal(new Lexer(src).tokenize().tokens[0]?.value, 'one\n\ntwo');
+    assert.equal(tokenize(src).tokens[0]?.value, 'one\n\ntwo');
     assert.deepEqual(errorSpans(src).markers, []);
   });
 
@@ -465,7 +470,7 @@ describe('Multiline strings', () => {
   });
 
   it('points L0006 at the whole under-indented line', () => {
-    const [marker] = new Lexer('fix s = """\n    one\n  two\n    """;').tokenize().errorMarkers;
+    const [marker] = tokenize('fix s = """\n    one\n  two\n    """;').errorMarkers;
     assert.deepEqual(
       [marker?.code, marker?.span.start.line, marker?.span.start.column, marker?.span.end.line, marker?.span.end.column],
       ['L0006', 3, 1, 3, 6],
@@ -473,12 +478,12 @@ describe('Multiline strings', () => {
   });
 
   it('reports each under-indented line on its own', () => {
-    const { errorMarkers } = new Lexer('"""\n    one\n  two\n  three\n    """').tokenize();
+    const { errorMarkers } = tokenize('"""\n    one\n  two\n  three\n    """');
     assert.deepEqual(errorMarkers.map((marker) => [marker.code, marker.span.start.line]), [['L0006', 3], ['L0006', 4]]);
   });
 
   it('finds the under-indented line after a hole', () => {
-    const { errorMarkers } = new Lexer('"""\n    ${x}\n  two\n    """').tokenize();
+    const { errorMarkers } = tokenize('"""\n    ${x}\n  two\n    """');
     assert.deepEqual(errorMarkers.map((marker) => [marker.code, marker.span.start.line]), [['L0006', 3]]);
   });
 
@@ -487,7 +492,7 @@ describe('Multiline strings', () => {
   });
 
   it('reports L0006 from tokenize() alone', () => {
-    const { errorMarkers } = new Lexer('"""\n    one\n  two\n    """').tokenize();
+    const { errorMarkers } = tokenize('"""\n    one\n  two\n    """');
     assert.deepEqual(errorMarkers.map((marker) => marker.code), ['L0006']);
   });
 
@@ -502,7 +507,7 @@ describe('Multiline strings', () => {
   });
 
   it('resolves escapes in the value', () => {
-    const [tok] = new Lexer(String.raw`"""a\nb"""`).tokenize().tokens;
+    const [tok] = tokenize(String.raw`"""a\nb"""`).tokens;
     assert.equal(tok?.kind, 'MSTR_PART_END');
     assert.equal(tok?.value, 'a\nb');
   });
@@ -529,7 +534,7 @@ describe('Multiline strings', () => {
   });
 
   it('reports L0005 and no L0006 for a multiline string unterminated at EOF', () => {
-    const { tokens } = new Lexer('"""abc').tokenize();
+    const { tokens } = tokenize('"""abc');
     assert.equal(tokens[0]?.kind, 'ERROR');
     assert.deepEqual(errorSpans('"""abc').markers, [['L0005', 0, 6]]);
   });
@@ -538,7 +543,7 @@ describe('Multiline strings', () => {
 describe('Trivia', () => {
   it('reads a leading byte order mark as whitespace that takes no column', () => {
     const src = '\uFEFFfix x = 1';
-    const { tokens, errorMarkers } = new Lexer(src).tokenize();
+    const { tokens, errorMarkers } = tokenize(src);
     assert.deepEqual(errorMarkers, []);
     assert.equal(tokens[0]?.kind, 'WHITESPACE');
     const fix = tokens.find((tok) => tok.kind === 'KW_FIX');
@@ -555,26 +560,26 @@ describe('Trivia', () => {
   });
 
   it('emits a whitespace run as a single WHITESPACE token', () => {
-    const raw = new Lexer('1  \t 2').tokenize().tokens.map((tok) => tok.kind);
+    const raw = tokenize('1  \t 2').tokens.map((tok) => tok.kind);
     assert.deepEqual(raw, ['INT_LIT', 'WHITESPACE', 'INT_LIT', 'EOF']);
   });
 
   it('emits a line comment as a LINE_COMMENT token, the newline separately', () => {
-    const raw = new Lexer('1 # note\n2').tokenize().tokens.map((tok) => tok.kind);
+    const raw = tokenize('1 # note\n2').tokens.map((tok) => tok.kind);
     assert.deepEqual(raw, [
       'INT_LIT', 'WHITESPACE', 'LINE_COMMENT', 'WHITESPACE', 'INT_LIT', 'EOF',
     ]);
   });
 
   it('emits a block comment as a single BLOCK_COMMENT token', () => {
-    const raw = new Lexer('1 #[ a #[ b ]# c ]# 2').tokenize().tokens.map((tok) => tok.kind);
+    const raw = tokenize('1 #[ a #[ b ]# c ]# 2').tokens.map((tok) => tok.kind);
     assert.deepEqual(raw, [
       'INT_LIT', 'WHITESPACE', 'BLOCK_COMMENT', 'WHITESPACE', 'INT_LIT', 'EOF',
     ]);
   });
 
   it('carries the raw text of a comment in both value and text', () => {
-    const [, , comment] = new Lexer('1 # hello').tokenize().tokens;
+    const [, , comment] = tokenize('1 # hello').tokens;
     assert.equal(comment?.kind, 'LINE_COMMENT');
     assert.equal(comment?.text, '# hello');
     assert.equal(comment?.value, '# hello');
@@ -584,7 +589,7 @@ describe('Trivia', () => {
 describe('Positions', () => {
   // `line:column` of the first token whose text is `text`.
   function lineColumnOf(src: string, text: string): string {
-    const start = new Lexer(src).tokenize().tokens.find((tok) => tok.text === text)?.span.start;
+    const start = tokenize(src).tokens.find((tok) => tok.text === text)?.span.start;
     return `${start?.line}:${start?.column}`;
   }
 
@@ -601,7 +606,7 @@ describe('Positions', () => {
   });
 
   it('starts a new line after CRLF', () => {
-    const two = new Lexer('1\r\n2').tokenize().tokens.find((tok) => tok.text === '2');
+    const two = tokenize('1\r\n2').tokens.find((tok) => tok.text === '2');
     assert.deepEqual(two?.span.start, { offset: 3, line: 2, column: 1 });
   });
 
@@ -610,7 +615,7 @@ describe('Positions', () => {
   });
 
   it('ends a span just after its last character', () => {
-    const [tok] = new Lexer('ab').tokenize().tokens;
+    const [tok] = tokenize('ab').tokens;
     assert.deepEqual(tok?.span, {
       start: { offset: 0, line: 1, column: 1 },
       end: { offset: 2, line: 1, column: 3 },
@@ -642,7 +647,7 @@ describe('Spans', () => {
 
 describe('End of input', () => {
   function endOf(src: string) {
-    const { tokens, errorMarkers } = new Lexer(src).tokenize();
+    const { tokens, errorMarkers } = tokenize(src);
     const eof = tokens.at(-1)!.span;
     return {
       furthestEnd: Math.max(...[...tokens, ...errorMarkers].map((item) => item.span.end.offset)),
@@ -659,24 +664,24 @@ describe('End of input', () => {
   });
 
   it('reads U+0000 in a string as text', () => {
-    const { tokens, errorMarkers } = new Lexer('"a\0b"').tokenize();
+    const { tokens, errorMarkers } = tokenize('"a\0b"');
     assert.deepEqual(tokens.map((tok) => [tok.kind, tok.value]), [['STR_PART_END', 'a\0b'], ['EOF', '']]);
     assert.deepEqual(errorMarkers, []);
   });
 
   it('reads U+0000 in a multiline string as text', () => {
-    const { tokens, errorMarkers } = new Lexer('"""a\0b"""').tokenize();
+    const { tokens, errorMarkers } = tokenize('"""a\0b"""');
     assert.deepEqual(tokens.map((tok) => tok.kind), ['MSTR_PART_END', 'EOF']);
     assert.deepEqual(errorMarkers, []);
   });
 
   it('reads U+0000 in a line comment as part of the comment', () => {
-    const raw = new Lexer('# a\0b\n1').tokenize().tokens.map((tok) => tok.kind);
+    const raw = tokenize('# a\0b\n1').tokens.map((tok) => tok.kind);
     assert.deepEqual(raw, ['LINE_COMMENT', 'WHITESPACE', 'INT_LIT', 'EOF']);
   });
 
   it('reports U+0000 in code as an unrecognised character', () => {
-    const { errorMarkers } = new Lexer('\0').tokenize();
+    const { errorMarkers } = tokenize('\0');
     assert.deepEqual(errorMarkers.map((marker) => marker.code), ['L0001']);
   });
 });
@@ -714,7 +719,7 @@ describe('Losslessness', () => {
 
   for (const src of sources) {
     it(`reconstructs ${JSON.stringify(src)} from token text`, () => {
-      const { tokens } = new Lexer(src).tokenize();
+      const { tokens } = tokenize(src);
       assert.equal(tokens.map((tok) => tok.text).join(''), src);
       assert.equal(tokens[tokens.length - 1]?.kind, 'EOF');
     });
@@ -724,7 +729,7 @@ describe('Losslessness', () => {
 describe('Syntax classes', () => {
   it('classes keywords, including the operator keywords, as keyword', () => {
     for (const src of ['fix', 'if', 'program', 'match', 'div', 'mod', 'and', 'or', 'not']) {
-      const [tok] = new Lexer(src).tokenize().tokens;
+      const [tok] = tokenize(src).tokens;
       assert.equal(syntaxClass(tok!.kind), 'keyword', src);
     }
   });
@@ -732,7 +737,7 @@ describe('Syntax classes', () => {
   it('classes type names and the built-in constructors as type', () => {
     assert.equal(syntaxClass('TYPE_NAME'), 'type');
     for (const src of ['Int', 'True', 'False', 'None', 'Done']) {
-      const [tok] = new Lexer(src).tokenize().tokens;
+      const [tok] = tokenize(src).tokens;
       assert.equal(syntaxClass(tok!.kind), 'type', src);
     }
   });
@@ -767,7 +772,7 @@ describe('Syntax classes', () => {
 
   it('assigns every token of a real program a class (only trivia go unclassed)', () => {
     const src = 'fix n: Int = 3.5 * (a + b);   # note\nprint("x=${n}")';
-    for (const tok of new Lexer(src).tokenize().tokens) {
+    for (const tok of tokenize(src).tokens) {
       const cls = syntaxClass(tok.kind);
       if (tok.kind === 'WHITESPACE' || tok.kind === 'EOF') assert.equal(cls, null, tok.kind);
       else assert.notEqual(cls, null, tok.kind);

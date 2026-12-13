@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { parse, parseTokens } from '../src/parser/index.js';
-import { Lexer } from '../src/lexer/index.js';
+import { tokenize } from '../src/lexer/index.js';
 import { typecheck, TypeEnv } from '../src/check/index.js';
 import { executeProgram } from '../src/interpreter.js';
 import type { RuntimeValue } from '../src/interpreter.js';
@@ -162,7 +162,7 @@ describe('stdlib module system (end-to-end)', () => {
     // in scope on the next (the promotion in check/index.ts). Drives that path
     // directly, since piped multi-line REPL input isn't exercised by the CLI.
     const checkLine = (src: string, env: TypeEnv): string[] => {
-      const { program } = parseTokens(new Lexer(src).tokenize().tokens);
+      const { program } = parseTokens(tokenize(src).tokens);
       return typecheck(program!, src, testCapabilities, env).diagnostics.map(d => d.code);
     };
 

@@ -1,6 +1,6 @@
 import type { Token } from '../lexer/token.js';
 import type { Marker } from '../errors/marker.js';
-import { Lexer } from '../lexer/index.js';
+import { tokenize } from '../lexer/index.js';
 import type { Program, Statement } from './ast.js';
 import { TokenStream } from './token-stream.js';
 import { parseStmt, parseBlock } from './stmt.js';
@@ -73,7 +73,7 @@ export const parseTokens = (tokens: Token[]): ParseResult => {
 }
 
 export const parse = (src: string, capabilities: Capabilities): TypedResult => {
-  const lexResult = new Lexer(src).tokenize();
+  const lexResult = tokenize(src);
   if (lexResult.errorMarkers.length > 0) {
     return {
       program: null,

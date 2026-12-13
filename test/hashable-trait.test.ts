@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { Lexer } from '../src/lexer/index.js';
+import { tokenize } from '../src/lexer/index.js';
 import { parseTokens } from '../src/parser/index.js';
 import { typecheck, TypeEnv } from '../src/check/index.js';
 import { isHashable, satisfies } from '../src/check/traits.js';
@@ -17,7 +17,7 @@ import {
 // (its REPL path), which is what makes this possible.
 function envWith(src: string): TypeEnv {
   const env = new TypeEnv(testCapabilities);
-  const { tokens, errorMarkers } = new Lexer(src).tokenize();
+  const { tokens, errorMarkers } = tokenize(src);
   assert.deepEqual(errorMarkers, [], 'unexpected lexical errors');
   const { program, errorMarkers: parseErrors } = parseTokens(tokens);
   assert.deepEqual(parseErrors, [], 'unexpected parse errors');
