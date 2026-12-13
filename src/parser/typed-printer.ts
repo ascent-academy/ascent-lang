@@ -3,7 +3,6 @@ import type { TypedExpr, TypedStatement } from './typed-ast.js';
 import { typeToString } from '../types/types.js';
 import { branch, patternLabel, pathSkeleton } from './printer.js';
 
-// Appends the inferred type as a dim annotation on a node label.
 const ty = (t: ReturnType<typeof typeToString>): string => chalk.dim(`: ${t}`);
 
 const typedExprLines = (expr: TypedExpr): string[] => {
@@ -36,8 +35,6 @@ const typedExprLines = (expr: TypedExpr): string[] => {
       const argLines = expr.args.flatMap((arg, i) =>
         branch(typedExprLines(arg), i === expr.args.length - 1)
       );
-      // A resolved stdlib call shows its module ('math.min'); a plain call shows
-      // just the callee (print, or a user function).
       const name = expr.module !== undefined ? `${expr.module}.${expr.callee}` : expr.callee;
       return [`${chalk.cyan('Call')} ${chalk.green(name)}${t}`, ...argLines];
     }
