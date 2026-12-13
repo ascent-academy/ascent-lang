@@ -505,33 +505,6 @@ letter outside the Basic Multilingual Plane, like `𝑥`, is still L0001, and a
 combining mark still ends a word, so a decomposed `č` (`c` and U+030C) splits
 the name as before.
 
-### [ ] 13. Reserve the words the whitepaper reserves
-
-Whitepaper §2 reserves `trait`, `implement`, `requires`, `Self`, `export` and
-`nursery` so that no program breaks when their features land. The lexer reads
-them as names: `fix trait = 1; fix export = 2;` runs today.
-
-Commits:
-
-1. `feat: add L0012 reserved-word` - `lexical.yml`.
-2. `feat: reject the reserved words` - `keywords.ts` gains `RESERVED_WORDS`;
-   `resolveWord` checks it in both the lowercase and the uppercase branch,
-   and `readWord` emits an L0012 `ERROR`.
-3. Mark step 13 done in `docs/lexer-review.md`.
-4. Update `src/lexer/README.md`: "Words", and "Making changes" says a word
-   moves from `RESERVED_WORDS` to `KEYWORDS` when its feature lands.
-
-Tests:
-
-- Each of the six words alone: one `ERROR`, L0012.
-- `'traits'`, `'exported'`, `'self'`: `SLOT`. `'Selfie'`: `TYPE_NAME`.
-- `'"trait"'` and `'# trait'`: no markers.
-- `parse()` of `'fix trait = 1;'` reports L0012 once.
-- New `test/snippets/diagnostics/reserved-word.asc` expecting L0012.
-
-Done when: the suite passes, which shows no existing program uses one of the
-six words as a name.
-
 ## Architecture
 
 ### [ ] 14. Finish multiline strings in the lexer
@@ -610,10 +583,10 @@ Commits:
 1. `fix: strip no margin when the closing delimiter shares its line` - the
    margin is the whitespace before the closing `"""` when that line holds
    nothing else, and empty otherwise.
-2. `feat: add L0013 mismatched-indentation` - `lexical.yml`.
+2. `feat: add L0012 mismatched-indentation` - `lexical.yml`.
 3. `fix: require a line's indentation to match the margin exactly` -
    `dedent()` compares each line's prefix with the margin text; a prefix of
-   other whitespace characters is L0013 on that line.
+   other whitespace characters is L0012 on that line.
 4. Mark step 16 done in `docs/lexer-review.md`.
 5. Update `src/lexer/README.md`: "Multiline strings" states both rules.
 
@@ -622,7 +595,7 @@ Tests:
 - `'"""\n  hello\n  world"""'`: value `'  hello\n  world'`; no markers.
 - `'"""\n\thello\n\t"""'`: value `'hello'`.
 - `'"""\n\t\thello\n\t"""'`: value `'\thello'`.
-- `'"""\n    hello\n\t"""'`: one marker, L0013, on line 2. Today the value is
+- `'"""\n    hello\n\t"""'`: one marker, L0012, on line 2. Today the value is
   silently `'   hello'`.
 - A blank line inside the string: still exempt.
 
@@ -696,7 +669,7 @@ Tests:
 - The kinds in `KEYWORDS` are exactly the kinds classed `keyword`.
 - The kinds in `SYMBOLS` are exactly the kinds classed `punctuation`.
 - Every `KEYWORDS` and `SYMBOLS` spelling lexes to its own kind.
-- No word is in two of `KEYWORDS`, `CONSTRUCTORS` and `RESERVED_WORDS`.
+- No word is in both `KEYWORDS` and `CONSTRUCTORS`.
 
 Done when: moving `['*', 'STAR']` above `['**', 'STAR_STAR']` fails the
 suite.
@@ -737,13 +710,10 @@ README's example output matches a fresh run.
    to `1`. Is that the intended rule?
 2. Step 16: when the closing `"""` shares its line with text, the plan strips
    nothing. Swift makes it an error instead. Which should Ascent do?
-3. Step 16: is a tab-versus-space mismatch a new code (L0013, as planned) or
+3. Step 16: is a tab-versus-space mismatch a new code (L0012, as planned) or
    a variant of L0006?
-4. Step 13 reports a reserved word from the lexer under an `L` code. The
-   alternative is a `KW_*` kind per word and an error from the parser. Is the
-   lexer the right place?
-5. After step 14 the parser treats `MSTR_PART` and `STR_PART` alike. Should
+4. After step 14 the parser treats `MSTR_PART` and `STR_PART` alike. Should
    the two multiline kinds merge into the single-line ones?
-6. `token.ts`, `cursor.ts`, `chars.ts` and `keywords.ts` start with an
+5. `token.ts`, `cursor.ts`, `chars.ts` and `keywords.ts` start with an
    `// Approved` line, and this plan edits all four. The lines also ship in
    the npm package. Keep them, renew them per step, or drop them?
