@@ -1,7 +1,7 @@
 import type { ErrorCode } from '../errors/index.js';
 import type { Marker } from '../errors/marker.js';
 import type { ErrorToken, Position, Span, Token, ValidKind, ValidToken } from './token.js';
-import { isDigit, isAlpha, isAlphaNum, isWhitespace } from './chars.js';
+import { isDigit, isAlpha, isAlphaNum, isUnicodeLetter, isWhitespace } from './chars.js';
 import { Cursor, END_OF_INPUT } from './cursor.js';
 import { ESCAPES } from './escapes.js';
 import { resolveWord } from './keywords.js';
@@ -98,7 +98,7 @@ export class Lexer {
     if (isDigit(ch)) {
       return this.readNumber();
     }
-    if (isAlpha(ch)) {
+    if (isAlpha(ch) || isUnicodeLetter(ch)) {
       return this.readWord();
     }
     if (ch === '.' && isDigit(this.c.peek(1)) && !this.followsValue()) {
@@ -157,8 +157,12 @@ export class Lexer {
 
   private readWord(): Token {
     const start = this.c.mark();
-    this.consumeWhile(isAlphaNum);
-    return this.token(resolveWord(this.c.slice(start)), start);
+    this.consumeWhile((ch) => isAlphaNum(ch) || isUnicodeLetter(ch));
+    const word = this.c.slice(start);
+    if (![...word].every(isAlphaNum)) {
+      return this.error('L0011', start);
+    }
+    return this.token(resolveWord(word), start);
   }
 
   private readSymbol(hole: InterpMode | undefined): Token {

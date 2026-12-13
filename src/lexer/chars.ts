@@ -7,6 +7,8 @@ export const isAlpha = (ch: string): boolean =>
 
 export const isAlphaNum = (ch: string): boolean => isAlpha(ch) || isDigit(ch);
 
+export const isUnicodeLetter = (ch: string): boolean => /\p{L}/u.test(ch);
+
 export const isUpper = (ch: string): boolean => ch >= 'A' && ch <= 'Z';
 
 export const isWhitespace = (ch: string): boolean => (

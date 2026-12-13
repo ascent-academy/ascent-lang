@@ -285,6 +285,31 @@ describe('Wrong quotes', () => {
   });
 });
 
+describe('Non-ASCII names', () => {
+  it('reads a name with a non-ASCII letter as one L0011', () => {
+    const src = 'fix počet = 1';
+    assert.deepEqual(kinds(src), ['KW_FIX', 'ERROR', 'EQUALS', 'INT_LIT', 'EOF']);
+    assert.deepEqual(errorSpans(src).markers, [['L0011', 4, 9]]);
+  });
+
+  it('covers the whole word wherever the letter is', () => {
+    for (const src of ['čas', 'Über', 'x1č2']) {
+      const whole = [0, src.length];
+      assert.deepEqual(errorSpans(src), { markers: [['L0011', ...whole]], tokens: [whole] }, src);
+    }
+  });
+
+  it('leaves non-ASCII letters in a string or a comment alone', () => {
+    for (const src of ['"počet"', '# počet']) {
+      assert.deepEqual(errorSpans(src).markers, [], src);
+    }
+  });
+
+  it('still reports a character that is no letter as L0001', () => {
+    assert.deepEqual(errorSpans('€').markers, [['L0001', 0, 1]]);
+  });
+});
+
 describe('Interpolation', () => {
   it('tokenizes a single hole as STR_PART, the hole tokens, then STR_PART_END', () => {
     assert.deepEqual(kinds('"Hi ${name}"'), [
