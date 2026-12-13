@@ -49,6 +49,14 @@ Start the interactive REPL by running `ascent` with no file:
 ascent
 ```
 
+To see how Ascent reads a file, `ascent-dbg` lists its tokens or prints its
+syntax tree, followed by any errors:
+
+```bash
+ascent-dbg lex program.asc
+ascent-dbg parse program.asc
+```
+
 ## Using it as a library
 
 The individual pipeline stages are exported from the package entry point,

@@ -14,6 +14,7 @@ Ascent is an experimental teaching programming language (`@ascent-lang/dev`). Th
 npm test                                    # run the full test suite (mocha)
 npx mocha --grep "some test name"           # run tests matching a name/describe block
 npm run dev                                 # run the CLI/REPL directly from src/ via tsx, no build step
+npx tsx src/dbg.ts lex file.asc             # ascent-dbg from src/: list a file's tokens ('parse' prints its syntax tree)
 npm run build                               # tsc compile to dist/
 npx tsc --noEmit                            # typecheck without emitting
 npm run generate                            # regenerate src/errors/index.ts from src/errors/*.yml
@@ -68,6 +69,7 @@ Diagnostic prose (`message`/`explanation` in the `.yml` files) is written for an
 ### Entry points
 
 - `src/index.ts` — the `ascent` CLI binary: run a `.asc` file (optionally binding declared `args` from `--flag value` pairs) or start the REPL.
+- `src/dbg.ts` — the `ascent-dbg` binary, a debugging aid: `ascent-dbg lex <file>` lists the tokens (position, kind, text, plus a string piece's decoded `value` and an `ERROR` token's `code`), and `ascent-dbg parse <file>` prints the untyped tree via `parseTokens()` and `formatStmt`, parsing even when the lexer reported errors. Both then render every lexer and parser error to stderr and exit 1 if there were any.
 - `src/lib.ts` — the public programmatic API (`@ascent-lang/dev`'s package entry), re-exporting the pipeline stages for embedders. Its header comment shows the intended one-call (`parse()` + `executeProgram()`) usage.
 
 ### Other directories

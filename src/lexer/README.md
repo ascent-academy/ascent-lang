@@ -23,43 +23,35 @@ source -> lexer -> tokens -> parser -> typechecker -> interpreter
 
 ## Trying it out
 
-Save this as `lex.js` in the repository root:
-
-```js
-import { Lexer } from './src/lexer/index.js';
-
-const source = 'fix total = price * 2';
-const { tokens, errorMarkers } = new Lexer(source).tokenize();
-
-for (const token of tokens) {
-  console.log(token.kind.padEnd(10), JSON.stringify(token.text));
-}
-console.log('errors:', errorMarkers);
-```
-
-Run it with `tsx`, which loads the TypeScript sources directly:
+`ascent-dbg lex` lists a file's tokens. From the repository root, run it from
+the sources with `tsx`:
 
 ```bash
-npx tsx lex.js
+echo 'fix total = price * 2;' > example.asc
+npx tsx src/dbg.ts lex example.asc
 ```
 
 ```text
-KW_FIX     "fix"
-WHITESPACE " "
-SLOT       "total"
-WHITESPACE " "
-EQUALS     "="
-WHITESPACE " "
-SLOT       "price"
-WHITESPACE " "
-STAR       "*"
-WHITESPACE " "
-INT_LIT    "2"
-EOF        ""
-errors: []
+1:1   KW_FIX      "fix"
+1:4   WHITESPACE  " "
+1:5   SLOT        "total"
+1:10  WHITESPACE  " "
+1:11  EQUALS      "="
+1:12  WHITESPACE  " "
+1:13  SLOT        "price"
+1:18  WHITESPACE  " "
+1:19  STAR        "*"
+1:20  WHITESPACE  " "
+1:21  INT_LIT     "2"
+1:22  SEMICOLON   ";"
+1:23  WHITESPACE  "\n"
+2:1   EOF         ""
 ```
 
-Change `source` to try other input. Two guarantees shape everything below:
+Each line gives where a token starts, its kind and its `text`. A string
+piece also shows its decoded `value`, and an `ERROR` token its `code`. Any
+errors follow on stderr, and the command then exits with 1. Edit
+`example.asc` to try other input. Two guarantees shape everything below:
 
 - **Total:** every input tokenizes. Bad input becomes an `ERROR` token and
   lexing continues; the lexer never throws.

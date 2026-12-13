@@ -23,27 +23,12 @@ source -> lexer -> tokens -> parser -> typechecker -> interpreter
 
 ## Trying it out
 
-Save this as `parse.js` in the repository root:
-
-```js
-import { Lexer } from './src/lexer/index.js';
-import { parseTokens } from './src/parser/index.js';
-import { formatStmt } from './src/parser/printer.js';
-
-const source = 'fix total = 1 + price * 2';
-const { tokens } = new Lexer(source).tokenize();
-const { program, errorMarkers } = parseTokens(tokens);
-
-for (const stmt of program?.stmts ?? []) {
-  console.log(formatStmt(stmt));
-}
-console.log('errors:', errorMarkers);
-```
-
-Run it with `tsx`, which loads the TypeScript sources directly:
+`ascent-dbg parse` prints a file's syntax tree. From the repository root, run
+it from the sources with `tsx`:
 
 ```bash
-npx tsx parse.js
+echo 'fix total = 1 + price * 2;' > example.asc
+npx tsx src/dbg.ts parse example.asc
 ```
 
 ```text
@@ -53,15 +38,16 @@ Fix total
    └─ Binary *
       ├─ Slot price
       └─ Lit 2
-errors: []
 ```
 
-`formatStmt` ([`printer.ts`](printer.ts)) draws a statement as a tree. The
+`formatStmt` ([`printer.ts`](printer.ts)) draws each statement as a tree. The
 `*` sits below the `+` because it binds tighter
-([Expressions](#expressions)). Change `source` to try other input.
+([Expressions](#expressions)). Edit `example.asc` to try other input.
 
-`parseTokens()` ([`index.ts`](index.ts)) only parses. `parse()` runs the
-whole front end: lexer, parser and typechecker.
+`ascent-dbg parse` calls `parseTokens()` ([`index.ts`](index.ts)), which only
+parses, and it parses even when the lexer reported errors. It then lists every
+lexer and parser error on stderr. `parse()` runs the whole front end: lexer,
+parser and typechecker, and stops at the first stage that reports an error.
 
 ## The syntax tree
 
