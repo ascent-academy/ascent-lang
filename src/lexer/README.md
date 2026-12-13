@@ -125,15 +125,15 @@ three steps:
    ([Trivia](#trivia)).
 3. Otherwise, `readCode()` picks a scanner by the next character:
 
-| Next input             | Scanner                | Result                         |
-| ---------------------- | ---------------------- | ------------------------------ |
-| end of input           | `readEof`              | `EOF`                          |
-| digit                  | `readNumber`           | `INT_LIT` or `FLOAT_LIT`       |
-| letter or `_`          | `readWord`             | a keyword, `SLOT`, `TYPE_NAME` |
-| `.` then a digit       | `readLeadingDotNumber` | error L0003                    |
-| `"`                    | `openString`           | string tokens                  |
-| `}` that closes a hole | `closeHole`            | the rest of the string         |
-| anything else          | `readSymbol`           | an operator or punctuation     |
+| Next input               | Scanner                | Result                         |
+| ------------------------ | ---------------------- | ------------------------------ |
+| end of input             | `readEof`              | `EOF`                          |
+| digit                    | `readNumber`           | `INT_LIT` or `FLOAT_LIT`       |
+| letter or `_`            | `readWord`             | a keyword, `SLOT`, `TYPE_NAME` |
+| leading `.` then a digit | `readLeadingDotNumber` | error L0003                    |
+| `"`                      | `openString`           | string tokens                  |
+| `}` that closes a hole   | `closeHole`            | the rest of the string         |
+| anything else            | `readSymbol`           | an operator or punctuation     |
 
 ## Trivia
 
@@ -150,9 +150,15 @@ The parser never sees trivia: `TokenStream`
 
 **Numbers.** `readNumber` reads digits, then a `.` and more digits, but only
 when a digit follows the `.`. That check keeps `3.abs()` a method call and
-`0..n` a range. A number running into letters, like `1.5x`, is one `ERROR`
-token (L0002). A number starting with `.`, like `.5`, has its own error
-(L0003) because its fix, `0.5`, is unambiguous.
+`0..n` a range. A number running into letters or `_`, like `1.5x` or
+`1_000`, or into a second `.` and digits, like `1.5.2`, is one `ERROR` token
+(L0002).
+
+A `.` and a digit with no number before them are a leading `.` only where a
+number can start. `followsValue()` checks the character before the `.`:
+after a word character, `)`, `]` or `"`, the `.` is a `DOT`, so `xs.5` is a
+`DOT` and a `5`, and the parser asks for a method name (S0013). Elsewhere, as
+in `x = .5`, it is L0003, whose fix, `0.5`, is then unambiguous.
 
 **Words.** `readWord` reads letters, digits and `_`, then `resolveWord`
 ([`keywords.ts`](keywords.ts)) classifies the word:
