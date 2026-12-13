@@ -268,7 +268,7 @@ file prints `4`.
 Built differently: the rule also covers the character after a `\`, so a `\`
 before CRLF reads like one before LF. An extra lexer test pins it.
 
-### [ ] 7. Give unknown escapes their own error and keep scanning
+### [x] 7. Give unknown escapes their own error and keep scanning
 
 `"a\qb"` is abandoned at `\q`: `b` lexes as a name and the closing `"` opens
 a second, "unterminated" string. The message is L0001's "I don't recognise
@@ -307,6 +307,16 @@ Tests:
 
 Done when: a file holding `fix s = "a\qb";` reports one error, underlining
 `\q`.
+
+Built differently:
+
+- L0009 has a variant for a lone `\`, the marker on a `\` before a line
+  break in a multiline string, so its message doesn't ask what `'\'` stands
+  for. The example pair is `"C:\\Users"` and `"C:\Users"`.
+- A CRLF after a `\` counts as a line break, as in step 6.
+- At the end of input, a multiline string reports L0009 on a trailing `\`
+  as well as L0005, reading the rule above literally.
+- `resolveEscapes` is now one `replace` call.
 
 ### [ ] 8. Report a malformed number once, with a fix only when it is certain
 
