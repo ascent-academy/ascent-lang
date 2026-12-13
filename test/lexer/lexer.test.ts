@@ -237,6 +237,22 @@ describe('Multiline strings', () => {
     assert.equal(tok?.value, 'a\nb');
   });
 
+  it('reads CRLF as one line break in the value and keeps both in the text', () => {
+    const { tokens } = new Lexer('"""a\r\nb"""').tokenize();
+    assert.equal(tokens[0]?.value, 'a\nb');
+    assert.equal(tokens.map((tok) => tok.text).join(''), '"""a\r\nb"""');
+  });
+
+  it('keeps a lone CR in the value', () => {
+    const [tok] = new Lexer('"""a\rb"""').tokenize().tokens;
+    assert.equal(tok?.value, 'a\rb');
+  });
+
+  it('reads a backslash before CRLF like one before LF', () => {
+    const [tok] = new Lexer('"""a\\\r\nb"""').tokenize().tokens;
+    assert.equal(tok?.value, 'a\\\nb');
+  });
+
   it('records the margin as the column of the closing """', () => {
     const [tok] = new Lexer('"""\n    hi\n    """').tokenize().tokens;
     assert.equal(tok?.kind, 'MSTR_PART_END');

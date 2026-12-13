@@ -21,16 +21,21 @@ function errorCodes(src: string): string[] {
 }
 
 describe('Multiline strings (end-to-end)', () => {
+  const workedExample = [
+    'fix color = "red";',
+    'fix poem = """',
+    '    Roses are ${color},',
+    '    Ascent is small.',
+    '    """;',
+    'poem',
+  ];
+
   it('matches design.md\'s own worked example exactly', async () => {
-    const src = [
-      'fix color = "red";',
-      'fix poem = """',
-      '    Roses are ${color},',
-      '    Ascent is small.',
-      '    """;',
-      'poem',
-    ].join('\n');
-    assert.equal(await evalStr(src), 'Roses are red,\nAscent is small.');
+    assert.equal(await evalStr(workedExample.join('\n')), 'Roses are red,\nAscent is small.');
+  });
+
+  it('reads the worked example the same with CRLF line endings', async () => {
+    assert.equal(await evalStr(workedExample.join('\r\n')), 'Roses are red,\nAscent is small.');
   });
 
   it('leaves content at margin 0 (closing """ flush left) untouched', async () => {

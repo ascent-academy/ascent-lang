@@ -222,11 +222,15 @@ export class Lexer {
       if (this.openHole()) {
         return this.token('MSTR_PART', start, value);
       }
-      value += this.c.advance();
+      value += this.readMultilineChar();
       if (ch === '\\') {
-        value += this.c.advance();
+        value += this.readMultilineChar();
       }
     }
+  }
+
+  private readMultilineChar(): string {
+    return this.c.match('\r\n') ? '\n' : this.c.advance();
   }
 
   private openHole(): boolean {
