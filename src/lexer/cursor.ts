@@ -58,8 +58,4 @@ export class Cursor {
   public slice(start: Position): string {
     return this.src.slice(start.offset, this.pos);
   }
-
-  public sliceRange(startOffset: number, endOffset: number): string {
-    return this.src.slice(startOffset, endOffset);
-  }
 }

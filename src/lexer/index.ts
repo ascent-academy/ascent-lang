@@ -12,8 +12,6 @@ export interface LexResult {
   errorMarkers: Marker[];
 }
 
-type RawToken = Omit<Token, 'text'>;
-
 type StringMode = { kind: 'string'; start: Position };
 type MultilineMode = { kind: 'mstring'; start: Position };
 type InterpMode = { kind: 'interp'; depth: number; start: Position };
@@ -30,20 +28,17 @@ export class Lexer {
 
   public tokenize(): LexResult {
     const tokens: Token[] = [];
-    let prevEnd = 0;
     while (true) {
-      const raw = this.nextToken();
-      const end = raw.span.end.offset;
-      tokens.push({ ...raw, text: this.c.sliceRange(prevEnd, end) });
-      prevEnd = end;
-      if (raw.kind === 'EOF') {
+      const token = this.nextToken();
+      tokens.push(token);
+      if (token.kind === 'EOF') {
         break;
       }
     }
     return { tokens, errorMarkers: this.errorMarkers };
   }
 
-  private nextToken(): RawToken {
+  private nextToken(): Token {
     const mode = this.modeStack.at(-1);
     if (mode?.kind === 'string') {
       return this.readStringChunk(mode);
@@ -54,7 +49,7 @@ export class Lexer {
     return this.readTrivia() ?? this.readCode(mode);
   }
 
-  private readTrivia(): RawToken | null {
+  private readTrivia(): Token | null {
     const start = this.c.mark();
     if (isWhitespace(this.c.peek())) {
       this.consumeWhile(isWhitespace);
@@ -88,7 +83,7 @@ export class Lexer {
     this.report('L0008', this.c.spanFrom(start));
   }
 
-  private readCode(hole: InterpMode | undefined): RawToken {
+  private readCode(hole: InterpMode | undefined): Token {
     if (this.c.atEnd()) {
       return this.readEof(hole);
     }
@@ -111,7 +106,7 @@ export class Lexer {
     return this.readSymbol(hole);
   }
 
-  private readEof(hole: InterpMode | undefined): RawToken {
+  private readEof(hole: InterpMode | undefined): Token {
     if (hole !== undefined) {
       this.report('L0007', this.c.spanFrom(hole.start));
       this.modeStack = [];
@@ -119,7 +114,7 @@ export class Lexer {
     return this.token('EOF', this.c.mark());
   }
 
-  private readNumber(): RawToken {
+  private readNumber(): Token {
     const start = this.c.mark();
     this.consumeWhile(isDigit);
 
@@ -138,20 +133,20 @@ export class Lexer {
     return this.token(kind, start);
   }
 
-  private readLeadingDotNumber(): RawToken {
+  private readLeadingDotNumber(): Token {
     const start = this.c.mark();
     this.c.advance();
     this.consumeWhile(isDigit);
     return this.error('L0003', start);
   }
 
-  private readWord(): RawToken {
+  private readWord(): Token {
     const start = this.c.mark();
     this.consumeWhile(isAlphaNum);
     return this.token(resolveWord(this.c.slice(start)), start);
   }
 
-  private readSymbol(hole: InterpMode | undefined): RawToken {
+  private readSymbol(hole: InterpMode | undefined): Token {
     const start = this.c.mark();
     const kind = matchSymbol(this.c);
     if (kind === null) {
@@ -167,7 +162,7 @@ export class Lexer {
     return this.token(kind, start);
   }
 
-  private openString(): RawToken {
+  private openString(): Token {
     const multiline = this.c.peek(1) === '"' && this.c.peek(2) === '"';
     this.modeStack.push({ kind: multiline ? 'mstring' : 'string', start: this.c.mark() });
     return this.nextToken();
@@ -179,7 +174,7 @@ export class Lexer {
     return start;
   }
 
-  private readStringChunk(frame: StringMode): RawToken {
+  private readStringChunk(frame: StringMode): Token {
     const start = this.openChunk(frame, '"');
     let value = '';
     while (true) {
@@ -190,10 +185,10 @@ export class Lexer {
       }
       if (this.c.match('"')) {
         this.modeStack.pop();
-        return { kind: 'STR_PART_END', value, span: this.c.spanFrom(start) };
+        return this.token('STR_PART_END', start, value);
       }
       if (this.openHole()) {
-        return { kind: 'STR_PART', value, span: this.c.spanFrom(start) };
+        return this.token('STR_PART', start, value);
       }
       if (ch === '\\') {
         this.c.advance();
@@ -209,7 +204,7 @@ export class Lexer {
     }
   }
 
-  private readMultilineChunk(frame: MultilineMode): RawToken {
+  private readMultilineChunk(frame: MultilineMode): Token {
     const start = this.openChunk(frame, '"""');
     let value = '';
     while (true) {
@@ -222,10 +217,10 @@ export class Lexer {
         const margin = this.c.mark().column - 1;
         this.c.match('"""');
         this.modeStack.pop();
-        return { kind: 'MSTR_PART_END', value, span: this.c.spanFrom(start), dedentMargin: margin };
+        return { ...this.token('MSTR_PART_END', start, value), dedentMargin: margin };
       }
       if (this.openHole()) {
-        return { kind: 'MSTR_PART', value, span: this.c.spanFrom(start) };
+        return this.token('MSTR_PART', start, value);
       }
       value += this.c.advance();
       if (ch === '\\') {
@@ -243,22 +238,22 @@ export class Lexer {
     return true;
   }
 
-  private closeHole(): RawToken {
+  private closeHole(): Token {
     this.modeStack.pop();
     return this.nextToken();
   }
 
-  private token(kind: TokenKind, start: Position): RawToken {
-    return { kind, value: this.c.slice(start), span: this.c.spanFrom(start) };
+  private token(kind: TokenKind, start: Position, value = this.c.slice(start)): Token {
+    return { kind, value, text: this.c.slice(start), span: this.c.spanFrom(start) };
   }
 
   private report(code: ErrorCode, span: Span): void {
     this.errorMarkers.push({ code, span });
   }
 
-  private error(code: ErrorCode, start: Position, markerStart = start): RawToken {
+  private error(code: ErrorCode, start: Position, markerStart = start): Token {
     this.report(code, this.c.spanFrom(markerStart));
-    return { kind: 'ERROR', value: '', span: this.c.spanFrom(start) };
+    return this.token('ERROR', start, '');
   }
 
   private consumeWhile(pred: (ch: string) => boolean): void {
