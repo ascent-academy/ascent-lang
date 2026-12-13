@@ -155,7 +155,7 @@ export class Lexer {
     const start = this.c.mark();
     const kind = matchSymbol(this.c);
     if (kind === null) {
-      this.c.advance();
+      this.consumeCodePoint();
       return this.error('L0001', start);
     }
     if (hole !== undefined && kind === 'LBRACE') {
@@ -283,6 +283,14 @@ export class Lexer {
 
   private consumeWhile(pred: (ch: string) => boolean): void {
     while (pred(this.c.peek())) {
+      this.c.advance();
+    }
+  }
+
+  private consumeCodePoint(): void {
+    const codePoint = (this.c.peek() + this.c.peek(1)).codePointAt(0) ?? 0;
+    this.c.advance();
+    if (codePoint > 0xffff) {
       this.c.advance();
     }
   }

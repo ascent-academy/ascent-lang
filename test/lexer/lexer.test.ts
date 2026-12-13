@@ -85,6 +85,24 @@ describe('Lexer', () => {
     assert.equal(errorMarkers[0]?.code, 'L0001');
   });
 
+  it('reads an unrecognised emoji as one ERROR, not two halves', () => {
+    const { tokens } = new Lexer('😀').tokenize();
+    assert.deepEqual(tokens.map((tok) => [tok.kind, tok.text]), [['ERROR', '😀'], ['EOF', '']]);
+    assert.deepEqual(errorSpans('😀').markers, [['L0001', 0, 2]]);
+    assert.deepEqual(tokens[1]?.span.start, { offset: 2, line: 1, column: 3 });
+  });
+
+  it('reads each of two emoji as its own ERROR', () => {
+    assert.deepEqual(errorSpans('😀😀').tokens, [[0, 2], [2, 4]]);
+  });
+
+  it('reads an emoji in a string as text', () => {
+    const { tokens, errorMarkers } = new Lexer('"😀"').tokenize();
+    assert.equal(tokens[0]?.kind, 'STR_PART_END');
+    assert.equal(tokens[0]?.value, '😀');
+    assert.deepEqual(errorMarkers, []);
+  });
+
   it('resolves an identifier starting with a keyword to a SLOT', () => {
     assert.deepEqual(kinds('divide'), ['SLOT', 'EOF']);
   });
