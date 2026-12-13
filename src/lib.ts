@@ -37,8 +37,10 @@ export type { LexResult } from './lexer/index.js';
 // The token surface, for tools that consume the (lossless) token stream
 // directly — e.g. a syntax highlighter: walk `tokens`, wrap each token's raw
 // `text` in a span of its `syntaxClass`, skipping `isTrivia` kinds if desired.
-export { isTrivia, syntaxClass } from './lexer/token.js';
-export type { Token, TokenKind, SyntaxClass } from './lexer/token.js';
+export { isTrivia } from './lexer/token.js';
+export type { Token, TokenKind } from './lexer/token.js';
+export { syntaxClass } from './lexer/syntax-class.js';
+export type { SyntaxClass } from './lexer/syntax-class.js';
 export type { Span, Position } from './span.js';
 
 export { parse, parseTokens } from './parser/index.js';
