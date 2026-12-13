@@ -110,6 +110,12 @@ describe('Multiline strings (end-to-end)', () => {
     assert.deepEqual(errorCodes(src), ['L0006']);
   });
 
+  it('points a type error at the opening """ of a multiline string', () => {
+    const [diagnostic] = parse('fix n: Int = """x""";', testCapabilities).diagnostics;
+    assert.equal(diagnostic?.code, 'T0001');
+    assert.equal(diagnostic?.span.start.column, 14);
+  });
+
   it('reports L0005 for a multiline string unterminated at EOF', async () => {
     assert.deepEqual(errorCodes('"""abc'), ['L0005']);
   });

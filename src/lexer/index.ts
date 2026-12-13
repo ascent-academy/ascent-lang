@@ -46,7 +46,7 @@ export class Lexer {
   private nextToken(): RawToken {
     const mode = this.modeStack.at(-1);
     if (mode?.kind === 'string') {
-      return this.readStringChunk();
+      return this.readStringChunk(mode);
     }
     if (mode?.kind === 'mstring') {
       return this.readMultilineChunk(mode);
@@ -169,19 +169,19 @@ export class Lexer {
   }
 
   private openString(): RawToken {
-    const start = this.c.mark();
-    if (this.c.match('"""')) {
-      const frame: MultilineMode = { kind: 'mstring', start };
-      this.modeStack.push(frame);
-      return this.readMultilineChunk(frame);
-    }
-    this.c.advance();
-    this.modeStack.push({ kind: 'string', start });
-    return this.readStringChunk(start);
+    const multiline = this.c.peek(1) === '"' && this.c.peek(2) === '"';
+    this.modeStack.push({ kind: multiline ? 'mstring' : 'string', start: this.c.mark() });
+    return this.nextToken();
   }
 
-  private readStringChunk(startOverride?: Position): RawToken {
-    const start = startOverride ?? this.c.mark();
+  private openChunk(frame: StringMode | MultilineMode, quotes: string): Position {
+    const start = this.c.mark();
+    this.c.match(start.offset === frame.start.offset ? quotes : '}');
+    return start;
+  }
+
+  private readStringChunk(frame: StringMode): RawToken {
+    const start = this.openChunk(frame, '"');
     let value = '';
     while (true) {
       const ch = this.c.peek();
@@ -211,7 +211,7 @@ export class Lexer {
   }
 
   private readMultilineChunk(frame: MultilineMode): RawToken {
-    const start = this.c.mark();
+    const start = this.openChunk(frame, '"""');
     let value = '';
     while (true) {
       const ch = this.c.peek();
@@ -245,7 +245,6 @@ export class Lexer {
   }
 
   private closeHole(): RawToken {
-    this.c.advance();
     this.modeStack.pop();
     return this.nextToken();
   }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { Lexer } from '../../src/lexer/index.js';
 import { isTrivia, syntaxClass } from '../../src/lexer/token.js';
-import type { TokenKind } from '../../src/lexer/token.js';
+import type { Span, TokenKind } from '../../src/lexer/token.js';
 
 // The lexer is lossless, so its raw output carries whitespace/comment trivia.
 // These tests care about the significant tokens (what the parser sees, once
@@ -302,6 +302,24 @@ describe('Positions', () => {
       start: { offset: 0, line: 1, column: 1 },
       end: { offset: 2, line: 1, column: 3 },
     });
+  });
+});
+
+describe('Spans', () => {
+  function offsets(span: Span): [number, number] {
+    return [span.start.offset, span.end.offset];
+  }
+
+  it('starts each string chunk at its first character', () => {
+    assert.deepEqual(
+      significant('"Hi ${name}!"').map((tok) => offsets(tok.span)),
+      [[0, 6], [6, 10], [10, 13], [13, 13]],
+    );
+  });
+
+  it('starts the first multiline chunk at its opening quotes', () => {
+    const chunk = significant('fix s = """\n  hello\n  """').find((tok) => tok.kind === 'MSTR_PART_END');
+    assert.deepEqual(chunk?.span.start, { offset: 8, line: 1, column: 9 });
   });
 });
 
