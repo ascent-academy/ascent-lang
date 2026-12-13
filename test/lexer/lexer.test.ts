@@ -94,6 +94,13 @@ describe('Lexer', () => {
     assert.deepEqual(tokens[1]?.span.start, { offset: 2, line: 1, column: 3 });
   });
 
+  it('offers a normal space in place of a non-breaking one', () => {
+    const src = 'fix x = 1';
+    assert.deepEqual(errorSpans(src).markers, [['L0001', 3, 4]]);
+    const [marker] = new Lexer(src).tokenize().errorMarkers;
+    assert.equal(marker && elaborate(marker, src).fix?.replacement, ' ');
+  });
+
   it('reads each of two emoji as its own ERROR', () => {
     assert.deepEqual(errorSpans('😀😀').tokens, [[0, 2], [2, 4]]);
   });

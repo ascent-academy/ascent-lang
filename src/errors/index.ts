@@ -174,6 +174,17 @@ export const ERRORS: ErrorEntry[] = [
           "equals": "!"
         },
         "explanation": "Ascent doesn't use '!' on its own. It writes \"is not equal to\" as '!=', and flips a True / False value with the word 'not'."
+      },
+      {
+        "when": {
+          "equals": " "
+        },
+        "message": "This is a non-breaking space, not a normal one.",
+        "explanation": "A non-breaking space looks like a normal space but is a different character. It often comes along when code is copied from a web page or a document. Ascent reads only normal spaces, tabs and line breaks as space.",
+        "fix": {
+          "title": "Replace with a normal space",
+          "replacement": " "
+        }
       }
     ]
   },
