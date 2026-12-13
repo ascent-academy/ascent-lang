@@ -17,6 +17,19 @@ function significant(src: string) {
   return new Lexer(src).tokenize().tokens.filter((tok) => !isTrivia(tok.kind));
 }
 
+function offsets(span: Span): [number, number] {
+  return [span.start.offset, span.end.offset];
+}
+
+// Each marker as [code, start, end], and each ERROR token as [start, end].
+function errorSpans(src: string) {
+  const { tokens, errorMarkers } = new Lexer(src).tokenize();
+  return {
+    markers: errorMarkers.map((marker) => [marker.code, ...offsets(marker.span)]),
+    tokens: tokens.filter((tok) => tok.kind === 'ERROR').map((tok) => offsets(tok.span)),
+  };
+}
+
 describe('Lexer', () => {
   it('tokenizes an empty source as just EOF', () => {
     assert.deepEqual(kinds(''), ['EOF']);
@@ -191,12 +204,9 @@ describe('Interpolation', () => {
     assert.equal(tok?.value, '${literal}');
   });
 
-  it('reports L0007 for an interpolation unterminated at EOF', () => {
-    const { tokens, errorMarkers } = new Lexer('"hi ${name').tokenize();
-    assert.equal(tokens[0]?.kind, 'STR_PART');
-    assert.equal(tokens[1]?.kind, 'SLOT');
-    assert.equal(tokens[2]?.kind, 'ERROR');
-    assert.equal(errorMarkers[0]?.code, 'L0007');
+  it('reports L0007 from the ${ of an interpolation unterminated at EOF', () => {
+    assert.deepEqual(kinds('"hi ${name'), ['STR_PART', 'SLOT', 'EOF']);
+    assert.deepEqual(errorSpans('"hi ${name').markers, [['L0007', 4, 10]]);
   });
 });
 
@@ -306,10 +316,6 @@ describe('Positions', () => {
 });
 
 describe('Spans', () => {
-  function offsets(span: Span): [number, number] {
-    return [span.start.offset, span.end.offset];
-  }
-
   it('starts each string chunk at its first character', () => {
     assert.deepEqual(
       significant('"Hi ${name}!"').map((tok) => offsets(tok.span)),
@@ -320,6 +326,14 @@ describe('Spans', () => {
   it('starts the first multiline chunk at its opening quotes', () => {
     const chunk = significant('fix s = """\n  hello\n  """').find((tok) => tok.kind === 'MSTR_PART_END');
     assert.deepEqual(chunk?.span.start, { offset: 8, line: 1, column: 9 });
+  });
+
+  it('starts an unclosed string\'s marker at its opening quote', () => {
+    assert.deepEqual(errorSpans('"a ${b} c\nfix y = 2'), { markers: [['L0004', 0, 9]], tokens: [[6, 9]] });
+  });
+
+  it('starts an unclosed multiline string\'s marker at its opening quotes', () => {
+    assert.deepEqual(errorSpans('"""a ${b} c'), { markers: [['L0005', 0, 11]], tokens: [[8, 11]] });
   });
 });
 

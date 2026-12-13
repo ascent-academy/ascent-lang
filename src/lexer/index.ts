@@ -85,7 +85,7 @@ export class Lexer {
         this.c.advance();
       }
     }
-    this.error('L0008', this.c.spanFrom(start));
+    this.report('L0008', this.c.spanFrom(start));
   }
 
   private readCode(hole: InterpMode | undefined): RawToken {
@@ -112,12 +112,11 @@ export class Lexer {
   }
 
   private readEof(hole: InterpMode | undefined): RawToken {
-    if (hole === undefined) {
-      return this.token('EOF', this.c.mark());
+    if (hole !== undefined) {
+      this.report('L0007', this.c.spanFrom(hole.start));
+      this.modeStack = [];
     }
-    const span = this.c.spanFrom(hole.start);
-    this.modeStack = [];
-    return this.error('L0007', span);
+    return this.token('EOF', this.c.mark());
   }
 
   private readNumber(): RawToken {
@@ -133,7 +132,7 @@ export class Lexer {
 
     if (isAlpha(this.c.peek())) {
       this.consumeWhile(isAlphaNum);
-      return this.error('L0002', this.c.spanFrom(start));
+      return this.error('L0002', start);
     }
 
     return this.token(kind, start);
@@ -143,7 +142,7 @@ export class Lexer {
     const start = this.c.mark();
     this.c.advance();
     this.consumeWhile(isDigit);
-    return this.error('L0003', this.c.spanFrom(start));
+    return this.error('L0003', start);
   }
 
   private readWord(): RawToken {
@@ -157,7 +156,7 @@ export class Lexer {
     const kind = matchSymbol(this.c);
     if (kind === null) {
       this.c.advance();
-      return this.error('L0001', this.c.spanFrom(start));
+      return this.error('L0001', start);
     }
     if (hole !== undefined && kind === 'LBRACE') {
       hole.depth++;
@@ -187,7 +186,7 @@ export class Lexer {
       const ch = this.c.peek();
       if (ch === END_OF_INPUT || ch === '\n') {
         this.modeStack.pop();
-        return this.error('L0004', this.c.spanFrom(start));
+        return this.error('L0004', start, frame.start);
       }
       if (this.c.match('"')) {
         this.modeStack.pop();
@@ -201,7 +200,7 @@ export class Lexer {
         const escaped = ESCAPES.get(this.c.advance());
         if (escaped === undefined) {
           this.modeStack.pop();
-          return this.error('L0001', this.c.spanFrom(start));
+          return this.error('L0001', start);
         }
         value += escaped;
       } else {
@@ -217,7 +216,7 @@ export class Lexer {
       const ch = this.c.peek();
       if (ch === END_OF_INPUT) {
         this.modeStack.pop();
-        return this.error('L0005', this.c.spanFrom(frame.start));
+        return this.error('L0005', start, frame.start);
       }
       if (ch === '"' && this.c.peek(1) === '"' && this.c.peek(2) === '"') {
         const margin = this.c.mark().column - 1;
@@ -253,9 +252,13 @@ export class Lexer {
     return { kind, value: this.c.slice(start), span: this.c.spanFrom(start) };
   }
 
-  private error(code: ErrorCode, span: Span): RawToken {
+  private report(code: ErrorCode, span: Span): void {
     this.errorMarkers.push({ code, span });
-    return { kind: 'ERROR', value: '', span };
+  }
+
+  private error(code: ErrorCode, start: Position, markerStart = start): RawToken {
+    this.report(code, this.c.spanFrom(markerStart));
+    return { kind: 'ERROR', value: '', span: this.c.spanFrom(start) };
   }
 
   private consumeWhile(pred: (ch: string) => boolean): void {

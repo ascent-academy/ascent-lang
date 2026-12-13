@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { Lexer } from '../../src/lexer/index.js';
 import type { LexResult } from '../../src/lexer/index.js';
-import type { Position } from '../../src/lexer/token.js';
+import type { Position, Token } from '../../src/lexer/token.js';
 
 const SEED = 20261212;
 const INPUT_COUNT = 20_000;
@@ -48,6 +48,23 @@ const tokenize = (src: string, label: string): LexResult => {
   return result;
 };
 
+const assertTiling = (src: string, tokens: Token[], label: string): void => {
+  const starts = tokens.map((tok) => tok.span.start.offset);
+  const ends = tokens.map((tok) => tok.span.end.offset);
+  assert.deepEqual(starts, [0, ...ends.slice(0, -1)], `${label}: token starts`);
+  assert.equal(ends.at(-1), src.length, `${label}: EOF end`);
+
+  const zeroWidthKinds = tokens
+    .filter((tok) => tok.span.start.offset === tok.span.end.offset && tok.kind !== 'EOF')
+    .map((tok) => tok.kind);
+  assert.deepEqual(zeroWidthKinds, [], `${label}: zero-width kinds`);
+
+  const misplacedKinds = tokens
+    .filter((tok) => tok.text !== src.slice(tok.span.start.offset, tok.span.end.offset))
+    .map((tok) => tok.kind);
+  assert.deepEqual(misplacedKinds, [], `${label}: kinds whose text is not their span`);
+};
+
 const assertInvariants = (src: string): void => {
   const label = JSON.stringify(src);
   const { tokens, errorMarkers } = tokenize(src, label);
@@ -57,10 +74,7 @@ const assertInvariants = (src: string): void => {
   const eofIndexes = tokens.flatMap((tok, index) => (tok.kind === 'EOF' ? [index] : []));
   assert.deepEqual(eofIndexes, [tokens.length - 1], `${label}: EOF indexes`);
 
-  const emptyKinds = tokens
-    .filter((tok) => tok.text === '' && tok.kind !== 'ERROR' && tok.kind !== 'EOF')
-    .map((tok) => tok.kind);
-  assert.deepEqual(emptyKinds, [], `${label}: kinds with empty text`);
+  assertTiling(src, tokens, label);
 
   for (const { span: { start, end } } of [...tokens, ...errorMarkers]) {
     assert.ok(start.offset <= src.length && end.offset <= src.length, `${label}: span past the end`);
