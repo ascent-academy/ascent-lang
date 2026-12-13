@@ -3,7 +3,6 @@ import type { Expr, Block, BinaryOp, UnaryOp, TemplatePart, FieldInit, WithUpdat
 import type { TokenStream } from './token-stream.js';
 import { parseBlock, parseIf, parseMatch } from './stmt.js';
 import { parseTypeExpr, parseFnParam } from './type-expr.js';
-import { dedent, type RawChunk } from '../lexer/dedent.js';
 
 // ---- Pratt parsing ----------------------------------------------------
 //
@@ -683,18 +682,12 @@ function parseStringTemplate(ts: TokenStream): Expr | null {
 }
 
 // A multiline """..."""  string's chunks and holes — the same alternating
-// shape as parseStringTemplate above, and holes are parsed exactly the same
-// way, but the chunk tokens (MSTR_PART/MSTR_PART_END) carry *raw* text —
-// escapes undecoded, margin unstripped. Margin dedent is a whole-literal
-// computation (the closing '"""''s column isn't known until the end), so it
-// can't run chunk by chunk during the scan the way single-line escapes do —
-// instead every raw chunk is collected first, then dedent() (src/parser/
-// dedent.ts) turns the whole set into final text in one pass once the
-// terminal chunk (carrying `margin`) is in hand.
+// shape as parseStringTemplate above. The lexer has already stripped the
+// margin and decoded escapes, so each chunk's value is final.
 function parseMultilineStringTemplate(ts: TokenStream): Expr | null {
   const first = ts.advance(); // consume the opening chunk
   const start = first.span.start;
-  const rawChunks: RawChunk[] = [{ raw: first.value, span: first.span }];
+  const texts: string[] = [first.value];
   const holes: Expr[] = [];
   let end = first.span.end;
   let last = first;
@@ -711,14 +704,10 @@ function parseMultilineStringTemplate(ts: TokenStream): Expr | null {
       return null;
     }
     ts.advance();
-    rawChunks.push({ raw: chunk.value, span: chunk.span });
+    texts.push(chunk.value);
     end = chunk.span.end;
     last = chunk;
   }
-
-  const { texts, errors } = dedent(rawChunks, last.dedentMargin ?? 0);
-  for (const e of errors) ts.report(e.code, e.span);
-  if (errors.length > 0) return null;
 
   if (holes.length === 0) {
     return { kind: 'literal', valueType: 'String', value: texts[0]!, span: { start, end } };

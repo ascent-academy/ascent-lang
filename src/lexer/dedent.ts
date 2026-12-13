@@ -2,10 +2,10 @@ import type { ErrorCode } from '../errors/index.js';
 import type { Span } from './token.js';
 import { ESCAPES } from './escapes.js';
 
-// A multiline """..."""  string's raw text, collected chunk by chunk while
-// parsing (src/parser/expr.ts parseMultilineStringTemplate) — `raw` is
-// exactly as the lexer scanned it: escapes undecoded, real source newlines
-// intact. `span` anchors error reporting for this chunk.
+// A multiline """..."""  string's raw text, collected chunk by chunk by the
+// lexer's mstring frame — `raw` is exactly as the lexer scanned it: escapes
+// undecoded, real source newlines intact. `span` anchors error reporting for
+// this chunk.
 export interface RawChunk {
   raw: string;
   span: Span;
@@ -25,10 +25,9 @@ export interface DedentResult {
 
 // Turns the raw chunks of one multiline string into their final text, per
 // design.md §4: the closing '"""''s column (`margin`) is stripped from every
-// line, a newline right after the opening '"""'  is dropped, and — because
-// the lexer defers this (see readMultilineChunk) — escapes are resolved
-// here too. Pure: no lexer/parser dependency, so it's independently
-// testable and this is the *only* place any of this logic lives.
+// line, a newline right after the opening '"""'  is dropped, and escapes
+// are resolved after the strip. Pure: no lexer/parser dependency, so it's
+// independently testable and this is the *only* place any of this logic lives.
 export function dedent(chunks: RawChunk[], margin: number): DedentResult {
   const errors: DedentError[] = [];
   const raws = chunks.map(c => c.raw);

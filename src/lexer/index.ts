@@ -3,6 +3,7 @@ import type { Marker } from '../errors/marker.js';
 import type { ErrorToken, Position, Span, Token, ValidKind, ValidToken } from './token.js';
 import { isDigit, isAlpha, isAlphaNum, isUnicodeLetter, isWhitespace } from './chars.js';
 import { Cursor, END_OF_INPUT } from './cursor.js';
+import { dedent } from './dedent.js';
 import { ESCAPES } from './escapes.js';
 import { resolveWord } from './keywords.js';
 import { matchSymbol } from './symbols.js';
@@ -14,7 +15,7 @@ export interface LexResult {
 }
 
 type StringMode = { kind: 'string'; start: Position };
-type MultilineMode = { kind: 'mstring'; start: Position };
+type MultilineMode = { kind: 'mstring'; start: Position; chunks: ValidToken[] };
 type InterpMode = { kind: 'interp'; depth: number; start: Position };
 type LexMode = StringMode | MultilineMode | InterpMode;
 
@@ -201,8 +202,9 @@ export class Lexer {
   }
 
   private openString(): Token {
+    const start = this.c.mark();
     const multiline = this.c.peek(1) === '"' && this.c.peek(2) === '"';
-    this.modeStack.push({ kind: multiline ? 'mstring' : 'string', start: this.c.mark() });
+    this.modeStack.push(multiline ? { kind: 'mstring', start, chunks: [] } : { kind: 'string', start });
     return this.nextToken();
   }
 
@@ -249,10 +251,12 @@ export class Lexer {
         const margin = this.c.mark().column - 1;
         this.c.match('"""');
         this.modeStack.pop();
-        return { ...this.token('MSTR_PART_END', start, value), dedentMargin: margin };
+        return this.finishMultiline(frame, this.token('MSTR_PART_END', start, value), margin);
       }
       if (this.openHole()) {
-        return this.token('MSTR_PART', start, value);
+        const part = this.token('MSTR_PART', start, value);
+        frame.chunks.push(part);
+        return part;
       }
       if (ch === '\\') {
         value += '\\' + this.readEscape(frame);
@@ -260,6 +264,18 @@ export class Lexer {
         value += this.readMultilineChar();
       }
     }
+  }
+
+  private finishMultiline(frame: MultilineMode, last: ValidToken, margin: number): ValidToken {
+    const chunks = [...frame.chunks, last];
+    const { texts, errors } = dedent(chunks.map((chunk) => ({ raw: chunk.value, span: chunk.span })), margin);
+    chunks.forEach((chunk, i) => {
+      chunk.value = texts[i] ?? chunk.value;
+    });
+    for (const error of errors) {
+      this.report(error.code, error.span);
+    }
+    return last;
   }
 
   private readEscape(frame: StringMode | MultilineMode): string {

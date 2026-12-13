@@ -423,20 +423,36 @@ describe('Multiline strings', () => {
     assert.equal(tok?.value, 'a\\\nb');
   });
 
-  it('records the margin as the column of the closing """', () => {
+  it('strips the margin of the closing """ from the value', () => {
     const [tok] = new Lexer('"""\n    hi\n    """').tokenize().tokens;
     assert.equal(tok?.kind, 'MSTR_PART_END');
-    assert.equal(tok?.dedentMargin, 4);
+    assert.equal(tok?.value, 'hi');
+  });
+
+  it('strips the margin from each chunk around a hole', () => {
+    const chunks = significant('"""\n  a ${x}\n  b\n  """').filter((tok) => tok.kind.startsWith('MSTR'));
+    assert.deepEqual(chunks.map((tok) => tok.value), ['a ', '\nb']);
+  });
+
+  it('reports L0006 from tokenize() alone', () => {
+    const { errorMarkers } = new Lexer('"""\n    one\n  two\n    """').tokenize();
+    assert.deepEqual(errorMarkers.map((marker) => marker.code), ['L0006']);
+  });
+
+  it('reports L0006 together with the other lexical errors', () => {
+    const src = 'fix s = """\n    one\n  two\n    """;\nfix t = $;';
+    const codes = parse(src, testCapabilities).diagnostics.map((diagnostic) => diagnostic.code);
+    assert.deepEqual(codes, ['L0006', 'L0001']);
   });
 
   it('tokenizes a hole inside a multiline string like a single-line one', () => {
     assert.deepEqual(kinds('"""hi ${name}"""'), ['MSTR_PART', 'SLOT', 'MSTR_PART_END', 'EOF']);
   });
 
-  it('does not resolve escapes inline — \\n stays two raw characters', () => {
+  it('resolves escapes in the value', () => {
     const [tok] = new Lexer(String.raw`"""a\nb"""`).tokenize().tokens;
     assert.equal(tok?.kind, 'MSTR_PART_END');
-    assert.equal(tok?.value, String.raw`a\nb`);
+    assert.equal(tok?.value, 'a\nb');
   });
 
   it('reports L0009 for an unknown escape in a multiline string', () => {
@@ -460,10 +476,10 @@ describe('Multiline strings', () => {
     assert.deepEqual(kinds(src), ['MSTR_PART', 'ERROR', 'MSTR_PART_END', 'EOF']);
   });
 
-  it('reports L0005 for a multiline string unterminated at EOF', () => {
-    const { tokens, errorMarkers } = new Lexer('"""abc').tokenize();
+  it('reports L0005 and no L0006 for a multiline string unterminated at EOF', () => {
+    const { tokens } = new Lexer('"""abc').tokenize();
     assert.equal(tokens[0]?.kind, 'ERROR');
-    assert.equal(errorMarkers[0]?.code, 'L0005');
+    assert.deepEqual(errorSpans('"""abc').markers, [['L0005', 0, 6]]);
   });
 });
 
