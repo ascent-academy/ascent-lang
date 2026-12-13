@@ -1,4 +1,4 @@
-import type { Span } from '../lexer/token.js';
+import type { Span } from '../span.js';
 
 // Int, User
 export type TypeName = { kind: 'TypeName'; name: string; span: Span };

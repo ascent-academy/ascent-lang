@@ -1,6 +1,6 @@
 import type { ErrorCode } from '../errors/index.js';
 import type { Expr } from '../parser/ast.js';
-import type { Span } from '../lexer/token.js';
+import type { Span } from '../span.js';
 import type { TypedExpr } from '../parser/typed-ast.js';
 import { AscentType, leastCommonType, isAssignableTo, listOfType } from '../types/types.js';
 import type { TypeEnv } from './env.js';

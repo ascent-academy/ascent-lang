@@ -1,4 +1,5 @@
-import type { Token, TokenKind, Span } from '../lexer/token.js';
+import type { Token, TokenKind } from '../lexer/token.js';
+import type { Span } from '../span.js';
 import type { ErrorCode } from '../errors/index.js';
 import type { Marker, RelatedMarker } from '../errors/marker.js';
 import { isTrivia } from '../lexer/token.js';

@@ -1,4 +1,4 @@
-import type { Position } from '../lexer/token.js';
+import type { Position } from '../span.js';
 import type { TypeExpr, FnParam, ProgramArg, ArgType } from './ast.js';
 import type { TokenStream } from './token-stream.js';
 

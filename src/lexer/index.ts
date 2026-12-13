@@ -1,6 +1,7 @@
 import type { ErrorCode } from '../errors/index.js';
 import type { Marker } from '../errors/marker.js';
-import type { ErrorToken, Position, Span, Token, ValidKind, ValidToken } from './token.js';
+import type { Position, Span } from '../span.js';
+import type { ErrorToken, Token, ValidKind, ValidToken } from './token.js';
 import { isDigit, isAlpha, isAlphaNum, isUnicodeLetter, isWhitespace } from './chars.js';
 import { Cursor, END_OF_INPUT } from './cursor.js';
 import { dedent } from './dedent.js';

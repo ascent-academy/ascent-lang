@@ -1,5 +1,5 @@
 import chalk from 'chalk';
-import type { Span } from '../lexer/token.js';
+import type { Span } from '../span.js';
 import type { Diagnostic } from './elaborate.js';
 
 // One span rendered as its source line plus an underline, with an optional

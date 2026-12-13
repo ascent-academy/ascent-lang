@@ -1,6 +1,6 @@
 // Approved
 
-import type { Position, Span } from './token.js';
+import type { Position, Span } from '../span.js';
 
 export const END_OF_INPUT = '';
 

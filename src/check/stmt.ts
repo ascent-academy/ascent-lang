@@ -1,5 +1,5 @@
 import type { Statement, Block, If, Match, LiteralPattern, BindTarget, FieldPattern } from '../parser/ast.js';
-import type { Span } from '../lexer/token.js';
+import type { Span } from '../span.js';
 import type { TypedBlock, TypedIf, TypedMatch, TypedMatchArm, TypedExpr, TypedStatement, TypedFieldPattern, TypedBindTarget } from '../parser/typed-ast.js';
 import { AscentType, INT_TYPE, FLOAT_TYPE, BOOL_TYPE, STRING_TYPE, NONE_TYPE, DONE_TYPE, NEVER_TYPE, INVALID_TYPE, isInvalidType, containsNever, containsBareNone, typeToString, leastCommonType, joinTypes, isAssignableTo, namedType, functionType } from '../types/types.js';
 import type { TypeEnv, RecordField, Variant } from './env.js';

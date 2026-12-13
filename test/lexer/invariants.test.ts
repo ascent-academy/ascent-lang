@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { Lexer } from '../../src/lexer/index.js';
 import type { LexResult } from '../../src/lexer/index.js';
-import type { Position, Span, Token } from '../../src/lexer/token.js';
+import type { Token } from '../../src/lexer/token.js';
+import type { Position, Span } from '../../src/span.js';
 import type { Marker } from '../../src/errors/marker.js';
 
 const SEED = 20261212;

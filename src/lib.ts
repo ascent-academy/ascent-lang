@@ -38,7 +38,8 @@ export type { LexResult } from './lexer/index.js';
 // directly — e.g. a syntax highlighter: walk `tokens`, wrap each token's raw
 // `text` in a span of its `syntaxClass`, skipping `isTrivia` kinds if desired.
 export { isTrivia, syntaxClass } from './lexer/token.js';
-export type { Token, TokenKind, SyntaxClass, Span, Position } from './lexer/token.js';
+export type { Token, TokenKind, SyntaxClass } from './lexer/token.js';
+export type { Span, Position } from './span.js';
 
 export { parse, parseTokens } from './parser/index.js';
 export type { ParseResult } from './parser/index.js';

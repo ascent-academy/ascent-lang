@@ -1,4 +1,4 @@
-import type { Span } from '../lexer/token.js';
+import type { Span } from '../span.js';
 import type { AscentType } from '../types/types.js';
 import type { Capabilities } from '../host.js';
 

@@ -1,7 +1,7 @@
 import { byCode } from './index.js';
 import type { ErrorCode } from './index.js';
 import type { Category, Example, When } from './types.js';
-import type { Span } from '../lexer/token.js';
+import type { Span } from '../span.js';
 import type { Marker } from './marker.js';
 
 export interface ResolvedFix {

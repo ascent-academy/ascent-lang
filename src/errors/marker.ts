@@ -1,4 +1,4 @@
-import type { Span } from '../lexer/token.js';
+import type { Span } from '../span.js';
 import type { ErrorCode } from './index.js';
 
 // A raw error a stage records as it runs: just a code and enough data for

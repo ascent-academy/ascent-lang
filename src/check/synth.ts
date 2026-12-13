@@ -1,6 +1,6 @@
 import type { ErrorCode } from '../errors/index.js';
 import type { Expr, FieldInit, PathStep } from '../parser/ast.js';
-import type { Span } from '../lexer/token.js';
+import type { Span } from '../span.js';
 import type { TypedExpr, TypedTemplatePart, TypedFieldInit, TypedWithUpdate, TypedPathStep, TypedTryElse } from '../parser/typed-ast.js';
 import {
   AscentType, INT_TYPE, FLOAT_TYPE, BOOL_TYPE, STRING_TYPE, NONE_TYPE, DONE_TYPE, NEVER_TYPE, INVALID_TYPE, RANGE_TYPE,

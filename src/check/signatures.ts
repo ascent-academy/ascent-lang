@@ -1,4 +1,4 @@
-import type { Span } from '../lexer/token.js';
+import type { Span } from '../span.js';
 import {
   AscentType, TypeKind, INT_TYPE, FLOAT_TYPE, BOOL_TYPE, STRING_TYPE, DONE_TYPE,
   listOfType, optionalOf, leastCommonType, typesEqual, typeToString, functionType, namedType, pairOf, INVALID_TYPE,

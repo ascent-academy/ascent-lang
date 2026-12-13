@@ -1,4 +1,4 @@
-import type { Span } from '../lexer/token.js';
+import type { Span } from '../span.js';
 import type { ErrorCode } from '../errors/index.js';
 import type { Marker } from '../errors/marker.js';
 import type { AscentType } from '../types/types.js';

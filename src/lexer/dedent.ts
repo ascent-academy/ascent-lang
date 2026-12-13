@@ -1,5 +1,5 @@
 import type { ErrorCode } from '../errors/index.js';
-import type { Position, Span } from './token.js';
+import type { Position, Span } from '../span.js';
 import { ESCAPES } from './escapes.js';
 
 export interface RawChunk {

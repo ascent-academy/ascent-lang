@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { Lexer } from '../../src/lexer/index.js';
 import { isTrivia, syntaxClass } from '../../src/lexer/token.js';
-import type { Span, TokenKind } from '../../src/lexer/token.js';
+import type { TokenKind } from '../../src/lexer/token.js';
+import type { Span } from '../../src/span.js';
 import { elaborate } from '../../src/errors/elaborate.js';
 import { parse } from '../../src/parser/index.js';
 import { testCapabilities } from '../support/test-host.js';

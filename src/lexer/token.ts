@@ -1,6 +1,7 @@
 // Approved
 
 import type { ErrorCode } from '../errors/index.js';
+import type { Span } from '../span.js';
 
 export type TokenKind =
   | 'INT_LIT'        // a sequence of decimal digits: 0, 42, 1000
@@ -163,17 +164,6 @@ const SYNTAX_CLASSES: Record<TokenKind, SyntaxClass | null> = {
 };
 
 export const syntaxClass = (kind: TokenKind): SyntaxClass | null => SYNTAX_CLASSES[kind];
-
-export interface Position {
-  offset: number;
-  line: number;
-  column: number;
-}
-
-export interface Span {
-  start: Position;
-  end: Position;
-}
 
 export type ValidKind = Exclude<TokenKind, 'ERROR'>;
 

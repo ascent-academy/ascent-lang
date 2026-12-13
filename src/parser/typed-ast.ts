@@ -1,4 +1,4 @@
-import type { Span } from '../lexer/token.js';
+import type { Span } from '../span.js';
 import type { UnaryOp, BinaryOp, ProgramArg, TypeExpr, Pattern, ImportClause } from './ast.js';
 import type { AscentType } from '../types/types.js';
 

@@ -1,4 +1,4 @@
-import type { Span } from '../lexer/token.js';
+import type { Span } from '../span.js';
 import type { BinaryOp } from '../parser/ast.js';
 import { RuntimeError } from '../errors/runtime-error.js';
 import {

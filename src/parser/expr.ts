@@ -1,4 +1,5 @@
-import type { Token, TokenKind, Span } from '../lexer/token.js';
+import type { Token, TokenKind } from '../lexer/token.js';
+import type { Span } from '../span.js';
 import type { Expr, Block, BinaryOp, UnaryOp, TemplatePart, FieldInit, WithUpdate, PathStep, TryElse } from './ast.js';
 import type { TokenStream } from './token-stream.js';
 import { parseBlock, parseIf, parseMatch } from './stmt.js';
