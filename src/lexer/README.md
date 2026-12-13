@@ -116,14 +116,16 @@ starts where the previous one ended, so the tokens cover the source without
 gaps or overlaps. That is what makes the lexer lossless.
 
 [`index.ts`](index.ts) holds all the scanners. `nextToken()` picks one in
-three steps:
+four steps:
 
 1. Inside the text of a string, scan the next piece of it
    ([Interpolation](#interpolation)). This comes before trivia because a
    space or `#` in string text is text.
-2. Otherwise, if whitespace or a comment comes next, scan it
+2. Otherwise, at a line break in a hole of a `"..."` string, end the string
+   ([Interpolation](#interpolation)).
+3. Otherwise, if whitespace or a comment comes next, scan it
    ([Trivia](#trivia)).
-3. Otherwise, `readCode()` picks a scanner by the next character:
+4. Otherwise, `readCode()` picks a scanner by the next character:
 
 | Next input               | Scanner                | Result                         |
 | ------------------------ | ---------------------- | ------------------------------ |
@@ -190,7 +192,7 @@ them as written. `\$` stands for a plain `$`, so `\${` is text, not a hole.
 `readEscape` checks each escape: a pair that is no escape, like `\q`, is
 L0009 on those two characters, both stay in `value`, and the string goes on.
 A line break or the end of input before the closing `"` is L0004, even right
-after a `\`.
+after a `\`. [Interpolation](#interpolation) covers a string inside a hole.
 
 ## Interpolation
 
@@ -228,9 +230,16 @@ A hole may contain braces, as in `"${ if (x) { 1 } else { 2 } }"`.
 `interp.depth` counts them, and only a `}` at depth 0 closes the hole. Since
 modes stack, a hole may also contain a string with holes of its own.
 
-A `${` still open at the end of input is L0007. `readEof` then empties the
-whole mode stack rather than popping one mode: the modes underneath could
-only report the same missing end again.
+A `"..."` string ends on its line, and so do its holes. At a line break or
+the end of input, `popSingleLineStrings` pops modes until the innermost open
+string is a `"""` string or none is left. The lexer records one marker: L0007
+from the `${` of the innermost hole it popped, otherwise L0004 from the
+opening `"`. In `print("total: ${total");` the `"` after `total` opens a
+string inside the hole, and the line break ends both with one L0007 on
+`${total");`. Whitespace in such a hole stops before the break.
+
+A hole in a `"""` string spans lines like any code. One still open at the
+end of input is L0007, from `readEof`.
 
 ## Multiline strings
 
@@ -273,8 +282,9 @@ REPL, can still name the error. Some markers have no `ERROR` token:
 
 - An unclosed block comment (L0008) stays a `BLOCK_COMMENT`.
 - An unknown escape (L0009) sits inside a well-formed string piece.
-- An unclosed `${` (L0007) gets no token: its characters already belong to
-  earlier tokens.
+- An unclosed `${` (L0007) gets no token of its own: its characters already
+  belong to earlier tokens. A string piece left open inside it is an `ERROR`
+  with code L0007.
 
 A marker is only a code and a location. The messages users read live in
 [`../errors/lexical.yml`](../errors/lexical.yml), and `elaborate()`
