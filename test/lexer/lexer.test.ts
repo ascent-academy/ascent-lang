@@ -439,6 +439,24 @@ describe('Multiline strings', () => {
     assert.equal(new Lexer('"""\n  """').tokenize().tokens[0]?.value, '');
   });
 
+  it('strips a margin of tabs', () => {
+    assert.equal(new Lexer('"""\n\thello\n\t"""').tokenize().tokens[0]?.value, 'hello');
+    assert.equal(new Lexer('"""\n\t\thello\n\t"""').tokenize().tokens[0]?.value, '\thello');
+  });
+
+  it('reports L0012 for a line indented with other whitespace than the margin', () => {
+    for (const src of ['"""\n    hello\n\t"""', '"""\n\thello\n    """']) {
+      const { errorMarkers } = new Lexer(src).tokenize();
+      assert.deepEqual(errorMarkers.map((marker) => [marker.code, marker.span.start.line]), [['L0012', 2]], src);
+    }
+  });
+
+  it('still exempts a blank line from the margin', () => {
+    const src = '"""\n\tone\n\n\ttwo\n\t"""';
+    assert.equal(new Lexer(src).tokenize().tokens[0]?.value, 'one\n\ntwo');
+    assert.deepEqual(errorSpans(src).markers, []);
+  });
+
   it('strips the margin from each chunk around a hole', () => {
     const chunks = significant('"""\n  a ${x}\n  b\n  """').filter((tok) => tok.kind.startsWith('MSTR'));
     assert.deepEqual(chunks.map((tok) => tok.value), ['a ', '\nb']);

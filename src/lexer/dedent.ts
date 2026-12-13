@@ -61,12 +61,12 @@ const stripMargin = (line: string, margin: string, start: Position, errors: Dede
   if (line.trim() === '') {
     return line.length > margin.length ? line.slice(margin.length) : '';
   }
-  const prefix = line.slice(0, margin.length);
-  if (prefix.length < margin.length || prefix.trim() !== '') {
-    errors.push({ code: 'L0006', span: spanOfLine(start, line) });
-    return line;
+  if (line.startsWith(margin)) {
+    return line.slice(margin.length);
   }
-  return line.slice(margin.length);
+  const indent = line.slice(0, line.length - line.trimStart().length);
+  errors.push({ code: margin.startsWith(indent) ? 'L0006' : 'L0012', span: spanOfLine(start, line) });
+  return line;
 };
 
 const spanOfLine = (start: Position, line: string): Span => ({
