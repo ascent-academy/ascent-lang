@@ -140,6 +140,21 @@ describe('Lexer', () => {
     assert.equal(errorMarkers[0]?.code, 'L0002');
   });
 
+  it('reads a number with a second decimal point as one L0002', () => {
+    for (const src of ['1.5.2', '1.2.3.4']) {
+      assert.deepEqual(errorSpans(src), { markers: [['L0002', 0, src.length]], tokens: [[0, src.length]] }, src);
+    }
+  });
+
+  it('reports L0002 for a number with an underscore', () => {
+    assert.deepEqual(errorSpans('1_000').markers.map(([code]) => code), ['L0002']);
+  });
+
+  it('reads two dots after a number as a range', () => {
+    assert.deepEqual(kinds('0..5'), ['INT_LIT', 'DOTDOT', 'INT_LIT', 'EOF']);
+    assert.deepEqual(kinds('1.5..2'), ['FLOAT_LIT', 'DOTDOT', 'INT_LIT', 'EOF']);
+  });
+
   it('reports L0003 for a leading-dot float', () => {
     const { tokens, errorMarkers } = new Lexer('.5').tokenize();
     assert.equal(tokens[0]?.kind, 'ERROR');

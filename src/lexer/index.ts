@@ -118,19 +118,19 @@ export class Lexer {
     const start = this.c.mark();
     this.consumeWhile(isDigit);
 
-    let kind: ValidKind = 'INT_LIT';
-    if (this.c.peek() === '.' && isDigit(this.c.peek(1))) {
+    let points = 0;
+    while (this.c.peek() === '.' && isDigit(this.c.peek(1))) {
       this.c.advance();
       this.consumeWhile(isDigit);
-      kind = 'FLOAT_LIT';
+      points++;
     }
 
-    if (isAlpha(this.c.peek())) {
+    if (points > 1 || isAlpha(this.c.peek())) {
       this.consumeWhile(isAlphaNum);
       return this.error('L0002', start);
     }
 
-    return this.token(kind, start);
+    return this.token(points === 0 ? 'INT_LIT' : 'FLOAT_LIT', start);
   }
 
   private readLeadingDotNumber(): Token {

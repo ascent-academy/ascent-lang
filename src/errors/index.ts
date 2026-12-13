@@ -180,9 +180,9 @@ export const ERRORS: ErrorEntry[] = [
     "code": "L0002",
     "name": "invalid-number-literal",
     "category": "lexical",
-    "summary": "A number with letters attached, like '123abc'.",
+    "summary": "A number with more joined onto it, like '123abc' or '1.5.2'.",
     "message": "I can't read '{found}' as a number.",
-    "explanation": "A number in Ascent is made of digits, with an optional '.' for a decimal — like 42 or 3.14. This one has letters joined onto it, so it isn't a number.",
+    "explanation": "A number in Ascent is made of digits, with at most one '.' for a decimal, like 42 or 3.14. '{found}' has more joined onto it: letters, a '_', or a second '.'.",
     "example": {
       "valid": "42",
       "invalid": "123abc"
