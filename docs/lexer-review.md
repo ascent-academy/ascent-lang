@@ -507,7 +507,7 @@ the name as before.
 
 ## Architecture
 
-### [ ] 14. Finish multiline strings in the lexer
+### [x] 14. Finish multiline strings in the lexer
 
 The lexer hands the parser raw multiline chunks and a `dedentMargin`, and
 `src/parser/dedent.ts` strips the margin and decodes escapes. L0006 is
@@ -544,6 +544,13 @@ Tests:
   passes.
 
 Done when: `grep -rn dedent src/parser` prints nothing.
+
+Built differently: in commit 2 the parser takes the chunk values as they are,
+since `dedentMargin` is gone; commit 3 then removes its function. The lexer
+calls `dedent()` from `finishMultiline()`, and `dedent()` itself is
+unchanged. The `parse()` case is in `test/lexer/lexer.test.ts`. The docs
+commit also moves `dedent.ts`'s comments into the README, since the lexer
+keeps its explanations there.
 
 ### [ ] 15. Point L0006 at the under-indented line
 
