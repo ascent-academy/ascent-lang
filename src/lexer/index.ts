@@ -46,13 +46,16 @@ export class Lexer {
     if (mode?.kind === 'mstring') {
       return this.readMultilineChunk(mode);
     }
+    if (mode !== undefined && this.atLineEnd() && this.inSingleLineString()) {
+      return this.endHoleAtLineEnd(mode);
+    }
     return this.readTrivia() ?? this.readCode(mode);
   }
 
   private readTrivia(): Token | null {
     const start = this.c.mark();
     if (isWhitespace(this.c.peek())) {
-      this.consumeWhile(isWhitespace);
+      this.consumeWhitespace();
       return this.token('WHITESPACE', start);
     }
     if (this.c.match('#[')) {
@@ -109,7 +112,6 @@ export class Lexer {
   private readEof(hole: InterpMode | undefined): Token {
     if (hole !== undefined) {
       this.report('L0007', this.c.spanFrom(hole.start));
-      this.modeStack = [];
     }
     return this.token('EOF', this.c.mark());
   }
@@ -183,10 +185,9 @@ export class Lexer {
     const start = this.openChunk(frame, '"');
     let value = '';
     while (true) {
-      const ch = this.c.peek();
-      if (ch === END_OF_INPUT || ch === '\n') {
-        this.modeStack.pop();
-        return this.error('L0004', start, frame.start);
+      if (this.atLineEnd()) {
+        const hole = this.popSingleLineStrings();
+        return this.error(hole === undefined ? 'L0004' : 'L0007', start, (hole ?? frame).start);
       }
       if (this.c.match('"')) {
         this.modeStack.pop();
@@ -195,7 +196,7 @@ export class Lexer {
       if (this.openHole()) {
         return this.token('STR_PART', start, value);
       }
-      if (ch === '\\') {
+      if (this.c.peek() === '\\') {
         const escaped = this.readEscape(frame);
         value += ESCAPES.get(escaped) ?? '\\' + escaped;
       } else {
@@ -268,6 +269,29 @@ export class Lexer {
     return this.nextToken();
   }
 
+  private endHoleAtLineEnd(hole: InterpMode): Token {
+    this.popSingleLineStrings();
+    this.report('L0007', this.c.spanFrom(hole.start));
+    return this.nextToken();
+  }
+
+  private inSingleLineString(): boolean {
+    const mode = this.modeStack.at(-1);
+    const string = mode?.kind === 'interp' ? this.modeStack.at(-2) : mode;
+    return string?.kind === 'string';
+  }
+
+  private popSingleLineStrings(): InterpMode | undefined {
+    let innermostHole: InterpMode | undefined;
+    while (this.inSingleLineString()) {
+      const mode = this.modeStack.pop();
+      if (mode?.kind === 'interp') {
+        innermostHole ??= mode;
+      }
+    }
+    return innermostHole;
+  }
+
   private token(kind: ValidKind, start: Position, value = this.c.slice(start)): ValidToken {
     return { kind, value, text: this.c.slice(start), span: this.c.spanFrom(start) };
   }
@@ -283,6 +307,13 @@ export class Lexer {
 
   private consumeWhile(pred: (ch: string) => boolean): void {
     while (pred(this.c.peek())) {
+      this.c.advance();
+    }
+  }
+
+  private consumeWhitespace(): void {
+    const singleLine = this.inSingleLineString();
+    while (isWhitespace(this.c.peek()) && !(singleLine && this.atLineEnd())) {
       this.c.advance();
     }
   }

@@ -153,6 +153,13 @@ describe('Lexer', () => {
     assert.equal(errorMarkers[0]?.code, 'L0004');
   });
 
+  it('ends an unterminated string before an LF or CRLF line break', () => {
+    for (const src of ['"abc\n1', '"abc\r\n1']) {
+      assert.deepEqual(errorSpans(src).markers, [['L0004', 0, 4]]);
+      assert.equal(significant(src).at(-2)?.kind, 'INT_LIT');
+    }
+  });
+
   it('reports L0002 for a number glued to a letter', () => {
     const { tokens, errorMarkers } = new Lexer('123abc').tokenize();
     assert.equal(tokens[0]?.kind, 'ERROR');
@@ -284,6 +291,34 @@ describe('Interpolation', () => {
     assert.deepEqual(kinds('"hi ${name'), ['STR_PART', 'SLOT', 'EOF']);
     assert.deepEqual(errorSpans('"hi ${name').markers, [['L0007', 4, 10]]);
   });
+
+  it('ends a hole in a "..." string at the line break, with one L0007', () => {
+    const src = 'print("total: ${total");\nfix y = 2;';
+    assert.deepEqual(errorSpans(src).markers, [['L0007', 14, 24]]);
+    assert.deepEqual(
+      significant(src).filter((tok) => tok.span.start.line === 2).map((tok) => tok.kind),
+      ['KW_FIX', 'SLOT', 'EQUALS', 'INT_LIT', 'SEMICOLON', 'EOF'],
+    );
+  });
+
+  it('ends a hole at the line break whatever it holds', () => {
+    const cases: [string, [string, number, number]][] = [
+      ['"a ${b\n1', ['L0007', 3, 6]],
+      ['"${ x # c }"\n1', ['L0007', 1, 12]],
+      ['"a ${ "b\n1', ['L0007', 3, 8]],
+      ['"a ${ "b ${ "c\n1', ['L0007', 9, 14]],
+      ['"${ a \n1', ['L0007', 1, 6]],
+      ['"${a \r\n1', ['L0007', 1, 5]],
+    ];
+    for (const [src, marker] of cases) {
+      assert.deepEqual(errorSpans(src).markers, [marker], src);
+      assert.equal(significant(src).at(-2)?.kind, 'INT_LIT', src);
+    }
+  });
+
+  it('reports L0007 for a hole in a "..." string that spans lines', () => {
+    assert.deepEqual(errorSpans('"${\n 1\n}"').markers, [['L0007', 1, 3], ['L0004', 8, 9]]);
+  });
 });
 
 describe('Multiline strings', () => {
@@ -342,6 +377,18 @@ describe('Multiline strings', () => {
 
   it('reports L0009 on a backslash before a line break in a multiline string', () => {
     assert.deepEqual(errorSpans('"""a\\\nb"""').markers, [['L0009', 4, 5]]);
+  });
+
+  it('lets a hole in a multiline string span lines', () => {
+    const src = '"""${\n x\n}"""';
+    assert.deepEqual(errorSpans(src).markers, []);
+    assert.deepEqual(kinds(src), ['MSTR_PART', 'SLOT', 'MSTR_PART_END', 'EOF']);
+  });
+
+  it('ends a "..." string in a multiline hole at the line break, not the hole', () => {
+    const src = '"""${ "a\n }"""';
+    assert.deepEqual(errorSpans(src).markers, [['L0004', 6, 8]]);
+    assert.deepEqual(kinds(src), ['MSTR_PART', 'ERROR', 'MSTR_PART_END', 'EOF']);
   });
 
   it('reports L0005 for a multiline string unterminated at EOF', () => {
