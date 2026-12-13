@@ -171,12 +171,6 @@ export const ERRORS: ErrorEntry[] = [
     "variants": [
       {
         "when": {
-          "equals": "!"
-        },
-        "explanation": "Ascent doesn't use '!' on its own. It writes \"is not equal to\" as '!=', and flips a True / False value with the word 'not'."
-      },
-      {
-        "when": {
           "equals": " "
         },
         "message": "This is a non-breaking space, not a normal one.",

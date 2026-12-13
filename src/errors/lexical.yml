@@ -9,10 +9,6 @@
     Ascent is built from letters, digits, and a small set of symbols like
     + - * / ( ) { } = . This character isn't one of them.
   variants:
-    - when: { equals: "!" }
-      explanation: >-
-        Ascent doesn't use '!' on its own. It writes "is not equal to" as
-        '!=', and flips a True / False value with the word 'not'.
     - when: { equals: " " }
       message: "This is a non-breaking space, not a normal one."
       explanation: >-
