@@ -11,6 +11,7 @@ export type ErrorCode =
   | 'L0006'
   | 'L0007'
   | 'L0008'
+  | 'L0009'
   | 'N0001'
   | 'N0002'
   | 'N0003'
@@ -242,6 +243,27 @@ export const ERRORS: ErrorEntry[] = [
     "summary": "A #[ block comment with no matching ]#.",
     "message": "This comment is missing its closing ]#.",
     "explanation": "A block comment begins with #[ and ends with ]#, and a #[ ... ]# comment can sit inside another one. This one has an opening #[ but the program ends before a matching ]# appears."
+  },
+  {
+    "code": "L0009",
+    "name": "unknown-escape",
+    "category": "lexical",
+    "summary": "A \\ in a String followed by a character it does not escape, like \\q.",
+    "message": "I don't know what '{found}' stands for.",
+    "explanation": "Inside a String, a \\ joins with the character after it to stand for one that is hard to type: \\n for a new line, \\t for a tab, \\r for a carriage return, \\\" for a quote, \\\\ for a backslash and \\$ for a dollar sign. '{found}' isn't one of these.",
+    "variants": [
+      {
+        "when": {
+          "equals": "\\"
+        },
+        "message": "This \\ has nothing after it to escape.",
+        "explanation": "Inside a String, a \\ joins with the character after it to stand for one that is hard to type, like \\n for a new line. This \\ is the last thing on its line, so there is no character for it to join with."
+      }
+    ],
+    "example": {
+      "valid": "\"C:\\\\Users\"",
+      "invalid": "\"C:\\Users\""
+    }
   },
   {
     "code": "N0001",
