@@ -79,10 +79,8 @@ A `Token` ([`token.ts`](token.ts)) has four fields:
   and `column`.
 
 `value` and `text` are the same except for strings, whose `value` is
-decoded, and `ERROR` tokens, whose `value` is empty. Two kinds carry one
-more field: an `ERROR` token has the `code` of its error ([Errors](#errors)),
-and an `MSTR_PART_END` token a `dedentMargin`
-([Multiline strings](#multiline-strings)).
+decoded, and `ERROR` tokens, whose `value` is empty. An `ERROR` token also
+carries the `code` of its error ([Errors](#errors)).
 
 ## The cursor
 
@@ -258,20 +256,23 @@ end of input is L0007, from `readEof`.
 ## Multiline strings
 
 `"""..."""` strings work the same way, with `mstring` mode and the tokens
-`MSTR_PART` and `MSTR_PART_END`, but their `value` is raw:
+`MSTR_PART` and `MSTR_PART_END`. While `readMultilineChunk` scans a piece,
+its text stays raw:
 
-- Line breaks are text. A CRLF pair is one `\n` in `value`, so a file saved
-  with Windows line endings gives the same string; `text` keeps both
-  characters, and a lone `\r` stays as it is.
-- Escapes are not decoded and indentation is not removed. A `\` and the
-  character after it are still read as a pair, so an escaped `"` or `$`
-  cannot end the string or open a hole.
+- Line breaks are text. A CRLF pair is one `\n`, so a file saved with
+  Windows line endings gives the same string; `text` keeps both characters,
+  and a lone `\r` stays as it is.
+- Escapes stay as written. A `\` and the character after it are still read
+  as a pair, so an escaped `"` or `$` cannot end the string or open a hole.
 - `readEscape` still checks each pair, so a pair that is no escape is L0009,
   as in a `"..."` string. Since a line break is text here, a `\` right
   before one is L0009 on the `\` alone.
 
-The last piece, `MSTR_PART_END`, carries `dedentMargin`: the number of
-characters before the closing `"""` on its line. For
+The `mstring` mode keeps every piece it returns. At the closing `"""`,
+`finishMultiline` passes them to `dedent()` ([`dedent.ts`](dedent.ts)) with
+the margin, the number of characters before the closing `"""` on its line,
+and writes each piece's final `value` back into its token. The parser then
+reads a multiline string like any other. For
 
 ```ascent
 fix s = """
@@ -279,13 +280,20 @@ fix s = """
   """
 ```
 
-it is 2, and the token's `value` is `"\n  hello\n  "`. The parser's
-[`dedent.ts`](../parser/dedent.ts) removes that margin from every line, then
-decodes escapes. Decoding last is what lets it tell a real line break from a
-`\n` escape.
+the margin is 2, and the one `MSTR_PART_END` has the value `hello`.
+`dedent()` applies these rules:
 
-A missing closing `"""` is L0005, spanning from the opening `"""`. A line
-indented less than the margin is L0006, which `dedent.ts` reports.
+- A line break right after the opening `"""` is dropped, and so is the
+  closing `"""`'s line when it holds only whitespace.
+- Every other line loses the margin, except text on the line of the opening
+  or the closing `"""`, which was never indented to match.
+- A blank line loses whatever whitespace it has, up to the margin. Any other
+  line indented less than the margin is L0006.
+- Escapes are decoded last, which is what tells a real line break from a
+  `\n` escape. A pair that is no escape stays as written.
+
+A missing closing `"""` is L0005, spanning from the opening `"""`, and the
+string is not dedented.
 
 ## Errors
 
@@ -296,6 +304,7 @@ REPL, can still name the error. Some markers have no `ERROR` token:
 
 - An unclosed block comment (L0008) stays a `BLOCK_COMMENT`.
 - An unknown escape (L0009) sits inside a well-formed string piece.
+- An under-indented line (L0006) sits inside well-formed multiline pieces.
 - An unclosed `${` (L0007) gets no token of its own: its characters already
   belong to earlier tokens. A string piece left open inside it is an `ERROR`
   with code L0007.
