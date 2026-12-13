@@ -622,7 +622,7 @@ two spaces. A line whose leading whitespace differs from the margin's is
 L0012 even when it is shorter, as with a tab under a margin of spaces; only
 whitespace that is merely shorter stays L0006. Extra tests cover both.
 
-### [ ] 17. Move `Span` and `Position` out of the lexer
+### [x] 17. Move `Span` and `Position` out of the lexer
 
 About 25 modules, including the checker and the interpreter, import `Span`
 from `src/lexer/token.ts`, and `errors/` and `lexer/` import from each other.
@@ -645,6 +645,9 @@ Tests:
 
 Done when: `grep -rn "lexer/token.js" src/check src/interpreter src/errors`
 prints nothing.
+
+Built differently: the two new files have no `// Approved` line, since no
+one has approved them yet; see open question 5.
 
 ### [ ] 18. Replace `new Lexer(src).tokenize()` with `tokenize(src)`
 
