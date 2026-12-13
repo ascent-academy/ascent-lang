@@ -14,6 +14,7 @@ export type ErrorCode =
   | 'L0009'
   | 'L0010'
   | 'L0011'
+  | 'L0012'
   | 'N0001'
   | 'N0002'
   | 'N0003'
@@ -323,6 +324,14 @@ export const ERRORS: ErrorEntry[] = [
       "valid": "pocet",
       "invalid": "počet"
     }
+  },
+  {
+    "code": "L0012",
+    "name": "mismatched-indentation",
+    "category": "lexical",
+    "summary": "A line in a multiline String indented with other spaces or tabs than its closing \"\"\".",
+    "message": "This line's indentation doesn't match the closing \"\"\".",
+    "explanation": "In a multiline String, the spaces and tabs before the closing \"\"\" are removed from the start of every line, so each line has to begin with exactly those. This line begins with a different mix of spaces and tabs, which can look the same on screen."
   },
   {
     "code": "N0001",
