@@ -378,7 +378,7 @@ emoji.
 Built differently: `readSymbol` calls a `consumeCodePoint()` helper. A lone
 surrogate still takes one unit.
 
-### [ ] 10. End a single-line string and its holes at the line break
+### [x] 10. End a single-line string and its holes at the line break
 
 A missing `}` in `print("total: ${total");` gives two errors. The first is
 L0004 on `");`, because the `"` inside the open hole starts a new string. The
@@ -414,6 +414,13 @@ Tests:
 
 Done when: a file holding the `print` line above and `fix y = 2;` reports one
 error, underlining `${total");`.
+
+Built differently: a line ends before a `\n`, a `\r\n` pair or the end of
+input, as `atLineEnd()` already decides for escapes, so neither marker takes
+in a CR. `readEof` stops emptying the stack, which did nothing since
+`tokenize()` stops at `EOF`. `'"${\n 1\n}"'` gives L0007 and then L0004: after
+the break, `}"` is code and its `"` opens a string that never closes. Extra
+tests cover whitespace and CRLF before the break, and two nested holes.
 
 ## Learner-facing diagnostics
 
