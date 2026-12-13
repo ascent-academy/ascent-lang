@@ -66,9 +66,9 @@ A `Token` ([`token.ts`](token.ts)) has four fields:
   `TokenKind` describes every kind in a one-line comment.
 - `value` - what the parser reads.
 - `text` - the source at `span`.
-- `span` - where the token sits: a start and an exclusive end `Position`.
-  A `Position` has a 0-based `offset` into the source and a 1-based `line`
-  and `column`.
+- `span` - where the token sits: a start and an exclusive end `Position`
+  ([`span.ts`](../span.ts)). A `Position` has a 0-based `offset` into the
+  source and a 1-based `line` and `column`.
 
 `value` and `text` are the same except for strings, whose `value` is
 decoded, and `ERROR` tokens, whose `value` is empty. An `ERROR` token also
@@ -135,7 +135,8 @@ four steps:
 Whitespace, line comments (`# ...`) and block comments (`#[ ... ]#`, which
 nest) become `WHITESPACE`, `LINE_COMMENT` and `BLOCK_COMMENT` tokens rather
 than being skipped. Keeping them lets a syntax highlighter colour the whole
-source from the tokens alone, using `syntaxClass` from `token.ts`.
+source from the tokens alone, using `syntaxClass`
+([`syntax-class.ts`](syntax-class.ts)).
 
 Some editors save UTF-8 with a byte order mark, U+FEFF, as the first
 character. There it is a `WHITESPACE` token that takes no column, so
@@ -324,8 +325,8 @@ while the `ERROR` token spans only `} c`, the piece the lexer was reading.
 To add a keyword:
 
 1. Add a `KW_*` kind, with its comment, to `TokenKind` in `token.ts`.
-2. Add the kind to `SYNTAX_CLASSES` in the same file. TypeScript requires an
-   entry for every kind.
+2. Add the kind to `SYNTAX_CLASSES` in `syntax-class.ts`. TypeScript
+   requires an entry for every kind.
 3. Add its spelling to `KEYWORDS` in `keywords.ts`.
 
 To add an operator, do steps 1 and 2, then add its spelling to `SYMBOLS` in
