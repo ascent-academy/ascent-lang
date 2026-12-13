@@ -580,7 +580,7 @@ offsets counted along the value would drift. Reading line breaks this way
 replaces `readMultilineChar`. An extra test covers a CRLF file. No doc named
 the old span, so there is no docs commit.
 
-### [ ] 16. Make the margin exact
+### [x] 16. Make the margin exact
 
 The margin is a count of the characters before the closing `"""`. Two cases
 go wrong without a useful message:
@@ -614,6 +614,13 @@ Tests:
 - A blank line inside the string: still exempt.
 
 Done when: the four programs above behave as listed when run from files.
+
+Built differently: `dedent()` reads the margin from the closing line itself,
+so the lexer no longer passes a count. It finds that line before dropping the
+line break after the opening `"""`, so `'"""\n  """'` is empty rather than
+two spaces. A line whose leading whitespace differs from the margin's is
+L0012 even when it is shorter, as with a tab under a margin of spaces; only
+whitespace that is merely shorter stays L0006. Extra tests cover both.
 
 ### [ ] 17. Move `Span` and `Position` out of the lexer
 
