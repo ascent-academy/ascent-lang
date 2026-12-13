@@ -73,7 +73,7 @@ A `Token` ([`token.ts`](token.ts)) has four fields:
 - `kind` - a `TokenKind`, such as `SLOT` (a binding name) or `INT_LIT`.
   `TokenKind` describes every kind in a one-line comment.
 - `value` - what the parser reads.
-- `text` - the exact source the token covers.
+- `text` - the source at `span`.
 - `span` - where the token sits: a start and an exclusive end `Position`.
   A `Position` has a 0-based `offset` into the source and a 1-based `line`
   and `column`.
@@ -98,7 +98,8 @@ It moves forward one character at a time, tracking line and column:
   from a mark to here.
 
 Every scanner follows one pattern: `mark()` the start, consume characters,
-then build the token with `spanFrom(start)`.
+then build the token from that start with `token()`
+([The main loop](#the-main-loop)).
 
 Columns count UTF-16 code units, not characters: an emoji advances the
 column by 2. This matches the default position encoding of the Language
@@ -107,10 +108,10 @@ Server Protocol and is deliberate, not a bug.
 ## The main loop
 
 `tokenize()` calls `nextToken()` until it returns `EOF`. Each call scans one
-token without its `text`, a `RawToken`. `tokenize()` then fills in the
-`text` in one place: the source from the end of the previous token to the
-end of this one. The cursor never moves backwards, so these slices cover the
-source without gaps or overlaps. That is what makes the lexer lossless.
+token and builds it with `token(kind, start)`, which takes the `span` from
+`start` to the cursor and the `text` from the source at that span. Each token
+starts where the previous one ended, so the tokens cover the source without
+gaps or overlaps. That is what makes the lexer lossless.
 
 [`index.ts`](index.ts) holds all the scanners. `nextToken()` picks one in
 three steps:
@@ -172,9 +173,9 @@ parser can put the hole's expression between the pieces:
 
 `"hello"` has no holes, so it is one `STR_PART_END` with the value `hello`.
 
-The first piece's `span` starts at the opening `"`: `openString` passes that
-position to `readStringChunk` as `startOverride`. Later pieces start just
-after the `}` that closed the hole before them.
+Each piece starts at its first character: the opening `"` for the first
+piece, and the `}` that closed the hole before it for the others.
+`openChunk` consumes that character before the piece's text.
 
 Escapes ([`escapes.ts`](escapes.ts)) are decoded into `value`; `text` keeps
 them as written. `\$` stands for a plain `$`, so `\${` is text, not a hole.
@@ -193,13 +194,13 @@ lexer tracks where it is with a stack of modes, `modeStack`:
 With an empty stack or `interp` on top, the lexer reads ordinary code. Here
 is `"Hi ${name}!"` step by step:
 
-1. `openString` consumes `"` and pushes `string`.
-2. `readStringChunk` reads `Hi `, consumes `${`, pushes `interp` and returns
-   a `STR_PART`.
+1. `openString` pushes `string`.
+2. `readStringChunk` consumes `"`, reads `Hi `, consumes `${`, pushes
+   `interp` and returns a `STR_PART`.
 3. With `interp` on top, `name` lexes as ordinary code: a `SLOT`.
-4. `closeHole` consumes `}`, pops `interp` and goes back to the string.
-5. `readStringChunk` reads `!`, consumes `"`, pops `string` and returns a
-   `STR_PART_END`.
+4. `closeHole` pops `interp` and goes back to the string.
+5. `readStringChunk` consumes `}`, reads `!`, consumes `"`, pops `string`
+   and returns a `STR_PART_END`.
 
 The tokens it produces:
 
@@ -210,8 +211,8 @@ STR_PART_END  value="!"     text="}!\""
 EOF           value=""      text=""
 ```
 
-The closing `}` gets no token of its own: it lands in the `text` of the next
-piece of the string.
+The closing `}` gets no token of its own: it starts the next piece of the
+string.
 
 A hole may contain braces, as in `"${ if (x) { 1 } else { 2 } }"`.
 `interp.depth` counts them, and only a `}` at depth 0 closes the hole. Since
@@ -252,7 +253,9 @@ indented less than the margin is L0006, which `dedent.ts` reports.
 
 On bad input the lexer records a `Marker` (`{ code, span }`) in
 `errorMarkers` and carries on. The bad characters usually become an `ERROR`
-token; an unclosed block comment (L0008) stays a `BLOCK_COMMENT`.
+token. An unclosed block comment (L0008) stays a `BLOCK_COMMENT`, and an
+unclosed `${` (L0007) gets no token: its characters already belong to
+earlier tokens.
 
 A marker is only a code and a location. The messages users read live in
 [`../errors/lexical.yml`](../errors/lexical.yml), and `elaborate()`
@@ -260,10 +263,10 @@ A marker is only a code and a location. The messages users read live in
 `parse()` ([`../parser/index.ts`](../parser/index.ts)) elaborates lexer
 markers and stops before parsing if there are any.
 
-An error's `span` can reach further back than its `text`, so that the
-message points at the cause. For `"a ${b`, the L0007 error spans from `${`
-to the end of input, but its `text` is empty: `${` and `b` already belong to
-earlier tokens.
+A marker's `span` is what the message points at, so it can start before its
+`ERROR` token. L0004, L0005 and L0007 start at the opening `"`, `"""` or
+`${`. For `"a ${b} c` followed by a line break, L0004 spans `"a ${b} c`,
+while the `ERROR` token spans only `} c`, the piece the lexer was reading.
 
 ## Making changes
 
