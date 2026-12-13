@@ -229,7 +229,9 @@ only report the same missing end again.
 `"""..."""` strings work the same way, with `mstring` mode and the tokens
 `MSTR_PART` and `MSTR_PART_END`, but their `value` is raw:
 
-- Line breaks are text.
+- Line breaks are text. A CRLF pair is one `\n` in `value`, so a file saved
+  with Windows line endings gives the same string; `text` keeps both
+  characters, and a lone `\r` stays as it is.
 - Escapes are not decoded and indentation is not removed. A `\` and the
   character after it are still read as a pair, so an escaped `"` or `$`
   cannot end the string or open a hole.
