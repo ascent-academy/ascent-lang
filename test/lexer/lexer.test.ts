@@ -100,10 +100,26 @@ describe('Lexer', () => {
     assert.equal(tok?.value, 'a\nb\tc\\d"e');
   });
 
-  it('reports L0001 for an unknown escape sequence in a string', () => {
-    const { tokens, errorMarkers } = new Lexer(String.raw`"\q"`).tokenize();
-    assert.equal(tokens[0]?.kind, 'ERROR');
-    assert.equal(errorMarkers[0]?.code, 'L0001');
+  it('reports L0009 for an unknown escape, keeps it in the value and scans on', () => {
+    assert.deepEqual(kinds('"a\\qb" + 1'), ['STR_PART_END', 'PLUS', 'INT_LIT', 'EOF']);
+    assert.deepEqual(errorSpans('"a\\qb" + 1').markers, [['L0009', 2, 4]]);
+    assert.equal(significant('"a\\qb" + 1')[0]?.value, 'a\\qb');
+  });
+
+  it('reports every unknown escape in a string', () => {
+    assert.deepEqual(kinds('"\\q\\w"'), ['STR_PART_END', 'EOF']);
+    assert.deepEqual(errorSpans('"\\q\\w"').markers.map(([code]) => code), ['L0009', 'L0009']);
+  });
+
+  it('reads a backslash at the end of input as part of an unterminated string', () => {
+    assert.deepEqual(errorSpans('"abc\\').markers, [['L0004', 0, 5]]);
+  });
+
+  it('reads a backslash before a line break as part of an unterminated string', () => {
+    const src = '"abc\\\n1';
+    assert.deepEqual(errorSpans(src).markers.map(([code]) => code), ['L0004']);
+    const one = significant(src).find((tok) => tok.text === '1');
+    assert.deepEqual([one?.kind, one?.span.start.line], ['INT_LIT', 2]);
   });
 
   it('reports L0004 for a string unterminated at EOF', () => {
@@ -267,6 +283,15 @@ describe('Multiline strings', () => {
     const [tok] = new Lexer(String.raw`"""a\nb"""`).tokenize().tokens;
     assert.equal(tok?.kind, 'MSTR_PART_END');
     assert.equal(tok?.value, String.raw`a\nb`);
+  });
+
+  it('reports L0009 for an unknown escape in a multiline string', () => {
+    assert.deepEqual(kinds('"""a\\qb"""'), ['MSTR_PART_END', 'EOF']);
+    assert.deepEqual(errorSpans('"""a\\qb"""').markers, [['L0009', 4, 6]]);
+  });
+
+  it('reports L0009 on a backslash before a line break in a multiline string', () => {
+    assert.deepEqual(errorSpans('"""a\\\nb"""').markers, [['L0009', 4, 5]]);
   });
 
   it('reports L0005 for a multiline string unterminated at EOF', () => {

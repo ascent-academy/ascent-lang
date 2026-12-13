@@ -191,13 +191,8 @@ export class Lexer {
         return this.token('STR_PART', start, value);
       }
       if (ch === '\\') {
-        this.c.advance();
-        const escaped = ESCAPES.get(this.c.advance());
-        if (escaped === undefined) {
-          this.modeStack.pop();
-          return this.error('L0001', start);
-        }
-        value += escaped;
+        const escaped = this.readEscape(frame);
+        value += ESCAPES.get(escaped) ?? '\\' + escaped;
       } else {
         value += this.c.advance();
       }
@@ -222,11 +217,32 @@ export class Lexer {
       if (this.openHole()) {
         return this.token('MSTR_PART', start, value);
       }
-      value += this.readMultilineChar();
       if (ch === '\\') {
+        value += '\\' + this.readEscape(frame);
+      } else {
         value += this.readMultilineChar();
       }
     }
+  }
+
+  private readEscape(frame: StringMode | MultilineMode): string {
+    const start = this.c.mark();
+    this.c.advance();
+    if (this.atLineEnd()) {
+      if (frame.kind === 'mstring') {
+        this.report('L0009', this.c.spanFrom(start));
+      }
+      return '';
+    }
+    const escaped = this.c.advance();
+    if (!ESCAPES.has(escaped)) {
+      this.report('L0009', this.c.spanFrom(start));
+    }
+    return escaped;
+  }
+
+  private atLineEnd(): boolean {
+    return this.c.atEnd() || this.c.peek() === '\n' || (this.c.peek() === '\r' && this.c.peek(1) === '\n');
   }
 
   private readMultilineChar(): string {

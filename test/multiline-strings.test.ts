@@ -121,6 +121,10 @@ describe('Multiline strings (end-to-end)', () => {
     assert.equal(diagnostic?.span.start.column, 14);
   });
 
+  it('reports an unknown escape together with the other lexical errors', () => {
+    assert.deepEqual(errorCodes('fix s = """\n  a\\qb\n  """;\nfix t = $;'), ['L0009', 'L0001']);
+  });
+
   it('reports L0005 for a multiline string unterminated at EOF', async () => {
     assert.deepEqual(errorCodes('"""abc'), ['L0005']);
   });
