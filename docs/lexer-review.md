@@ -353,7 +353,7 @@ Built differently: the `peek(-1)` check is a `followsValue()` helper. The
 `parse()` case is the snippet `test/snippets/diagnostics/dot-number.asc`, and
 the `DOT` test also covers `'"ab".5'`.
 
-### [ ] 9. Consume an unknown character by code point
+### [x] 9. Consume an unknown character by code point
 
 `readSymbol` advances one UTF-16 unit, so `😀` outside a string becomes two
 L0001 errors, each showing half a surrogate pair.
@@ -374,6 +374,9 @@ Tests:
 
 Done when: a file holding `fix x = 😀;` reports one error that prints the
 emoji.
+
+Built differently: `readSymbol` calls a `consumeCodePoint()` helper. A lone
+surrogate still takes one unit.
 
 ### [ ] 10. End a single-line string and its holes at the line break
 
