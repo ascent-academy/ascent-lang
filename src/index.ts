@@ -153,13 +153,11 @@ const runRepl = async (): Promise<void> => {
     rl.prompt();
     for await (const line of rl) {
       const lexResult = new Lexer(line).tokenize();
-      let markerIndex = 0;
       const tokenParts = lexResult.tokens
         .filter(tok => tok.kind !== 'EOF' && !isTrivia(tok.kind))
         .map(tok => {
           if (tok.kind === 'ERROR') {
-            const code = lexResult.errorMarkers[markerIndex++]?.code ?? '?';
-            return chalk.red(`[${code}]`);
+            return chalk.red(`[${tok.code}]`);
           }
           return `[${chalk.cyan(tok.kind)} ${chalk.yellow(`"${tok.value}"`)}]`;
         });
