@@ -14,11 +14,10 @@ export interface LexResult {
 
 type RawToken = Omit<Token, 'text'>;
 
+type StringMode = { kind: 'string'; start: Position };
+type MultilineMode = { kind: 'mstring'; start: Position };
 type InterpMode = { kind: 'interp'; depth: number; start: Position };
-type LexMode =
-  | { kind: 'string' }
-  | { kind: 'mstring'; start: Position }
-  | InterpMode;
+type LexMode = StringMode | MultilineMode | InterpMode;
 
 export class Lexer {
   private c: Cursor;
@@ -50,7 +49,7 @@ export class Lexer {
       return this.readStringChunk();
     }
     if (mode?.kind === 'mstring') {
-      return this.readMultilineChunk();
+      return this.readMultilineChunk(mode);
     }
     return this.readTrivia() ?? this.readCode(mode);
   }
@@ -172,11 +171,12 @@ export class Lexer {
   private openString(): RawToken {
     const start = this.c.mark();
     if (this.c.match('"""')) {
-      this.modeStack.push({ kind: 'mstring', start });
-      return this.readMultilineChunk();
+      const frame: MultilineMode = { kind: 'mstring', start };
+      this.modeStack.push(frame);
+      return this.readMultilineChunk(frame);
     }
     this.c.advance();
-    this.modeStack.push({ kind: 'string' });
+    this.modeStack.push({ kind: 'string', start });
     return this.readStringChunk(start);
   }
 
@@ -210,16 +210,14 @@ export class Lexer {
     }
   }
 
-  private readMultilineChunk(): RawToken {
+  private readMultilineChunk(frame: MultilineMode): RawToken {
     const start = this.c.mark();
     let value = '';
     while (true) {
       const ch = this.c.peek();
       if (ch === END_OF_INPUT) {
-        const top = this.modeStack.at(-1);
-        const openStart = top?.kind === 'mstring' ? top.start : start;
         this.modeStack.pop();
-        return this.error('L0005', this.c.spanFrom(openStart));
+        return this.error('L0005', this.c.spanFrom(frame.start));
       }
       if (ch === '"' && this.c.peek(1) === '"' && this.c.peek(2) === '"') {
         const margin = this.c.mark().column - 1;
