@@ -134,7 +134,7 @@ typo guard went with it. `ErrorEntry.code` is an `ErrorCode` too, and
 inferred as `string`: `check()`'s default `code` and a `let code` in
 `synth.ts`.
 
-### [ ] 4. Make a token's span the source it covers
+### [x] 4. Make a token's span the source it covers
 
 A token's `span` and `text` disagree in three places, so the README has to
 explain a `RawToken`, a `prevEnd` and a `startOverride`:
@@ -187,6 +187,21 @@ Tests:
   `src.slice(span.start.offset, span.end.offset)`; only `EOF` is zero-width.
 
 Done when: the fuzz test passes with the tiling invariant.
+
+Built differently:
+
+- `startOverride` goes because each chunk reader consumes the delimiter its
+  chunk starts at, the opening quotes or the `}`, in `openChunk`.
+  `openString` and `closeHole` only push or pop a frame and call
+  `nextToken`.
+- `readStringChunk` takes its frame from commit 2, not commit 1:
+  `noUnusedParameters` rejects it while unused.
+- `error(code, start, markerStart = start)` stays beside `report()`: it
+  records the marker and returns the `ERROR` token. `skipBlockComment`
+  already calls `report()`.
+- The fuzz tiling checks land in commit 3, where they first hold, and
+  replace step 1's check that only `ERROR` and `EOF` have empty `text`.
+- The REPL's token line no longer shows L0007; its diagnostic still prints.
 
 ### [ ] 5. Put the error code on `ERROR` tokens
 
