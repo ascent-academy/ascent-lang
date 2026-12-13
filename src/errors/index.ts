@@ -13,6 +13,7 @@ export type ErrorCode =
   | 'L0008'
   | 'L0009'
   | 'L0010'
+  | 'L0011'
   | 'N0001'
   | 'N0002'
   | 'N0003'
@@ -309,6 +310,18 @@ export const ERRORS: ErrorEntry[] = [
     "example": {
       "valid": "\"Ann\"",
       "invalid": "“Ann”"
+    }
+  },
+  {
+    "code": "L0011",
+    "name": "non-ascii-name",
+    "category": "lexical",
+    "summary": "A name with a letter outside a-z and A-Z, like 'počet'.",
+    "message": "I can't use '{found}' as a name.",
+    "explanation": "A name in Ascent uses only the letters a-z and A-Z, the digits 0-9 and _. '{found}' has a letter outside these. A String can hold any letter, like \"počet\".",
+    "example": {
+      "valid": "pocet",
+      "invalid": "počet"
     }
   },
   {
