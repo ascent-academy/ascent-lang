@@ -169,7 +169,9 @@ after a word character, `)`, `]` or `"`, the `.` is a `DOT`, so `xs.5` is a
 `DOT` and a `5`, and the parser asks for a method name (S0013). Elsewhere, as
 in `x = .5`, it is L0003, whose fix, `0.5`, is then unambiguous.
 
-**Words.** `readWord` reads letters, digits and `_`, then `resolveWord`
+**Words.** `readWord` reads letters, digits and `_`, where a letter is any
+Unicode letter. A name uses only `a`-`z` and `A`-`Z`, so a word with any
+other letter, like `počet`, is one `ERROR` (L0011). Otherwise `resolveWord`
 ([`keywords.ts`](keywords.ts)) classifies the word:
 
 - Uppercase first letter: `True`, `False`, `None` and `Done` are literals;
