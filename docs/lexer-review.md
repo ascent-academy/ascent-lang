@@ -318,7 +318,7 @@ Built differently:
   as well as L0005, reading the rule above literally.
 - `resolveEscapes` is now one `replace` call.
 
-### [ ] 8. Report a malformed number once, with a fix only when it is certain
+### [x] 8. Report a malformed number once, with a fix only when it is certain
 
 `1.5.2` lexes as `1.5` followed by L0003 on `.2`, whose fix "Write '0.2'"
 produces `1.50.2`. `xs.5` gets the same error and fix.
@@ -348,6 +348,10 @@ Tests:
 
 Done when: a file holding `fix a = 1.5.2;` reports one L0002 and offers no
 fix.
+
+Built differently: the `peek(-1)` check is a `followsValue()` helper. The
+`parse()` case is the snippet `test/snippets/diagnostics/dot-number.asc`, and
+the `DOT` test also covers `'"ab".5'`.
 
 ### [ ] 9. Consume an unknown character by code point
 
