@@ -79,8 +79,10 @@ A `Token` ([`token.ts`](token.ts)) has four fields:
   and `column`.
 
 `value` and `text` are the same except for strings, whose `value` is
-decoded, and `ERROR` tokens, whose `value` is empty. `MSTR_PART_END` tokens
-also carry a `dedentMargin` ([Multiline strings](#multiline-strings)).
+decoded, and `ERROR` tokens, whose `value` is empty. Two kinds carry one
+more field: an `ERROR` token has the `code` of its error ([Errors](#errors)),
+and an `MSTR_PART_END` token a `dedentMargin`
+([Multiline strings](#multiline-strings)).
 
 ## The cursor
 
@@ -253,9 +255,10 @@ indented less than the margin is L0006, which `dedent.ts` reports.
 
 On bad input the lexer records a `Marker` (`{ code, span }`) in
 `errorMarkers` and carries on. The bad characters usually become an `ERROR`
-token. An unclosed block comment (L0008) stays a `BLOCK_COMMENT`, and an
-unclosed `${` (L0007) gets no token: its characters already belong to
-earlier tokens.
+token with the same `code`, so a tool that reads only the tokens, such as the
+REPL, can still name the error. An unclosed block comment (L0008) stays a
+`BLOCK_COMMENT`, and an unclosed `${` (L0007) gets no token: its characters
+already belong to earlier tokens.
 
 A marker is only a code and a location. The messages users read live in
 [`../errors/lexical.yml`](../errors/lexical.yml), and `elaborate()`
