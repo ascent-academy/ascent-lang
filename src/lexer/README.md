@@ -269,10 +269,12 @@ its text stays raw:
   before one is L0009 on the `\` alone.
 
 The `mstring` mode keeps every piece it returns. At the closing `"""`,
-`finishMultiline` passes them to `dedent()` ([`dedent.ts`](dedent.ts)) with
-the margin, the number of characters before the closing `"""` on its line,
-and writes each piece's final `value` back into its token. The parser then
-reads a multiline string like any other. For
+`finishMultiline` passes them to `dedent()` ([`dedent.ts`](dedent.ts)) and
+writes each piece's final `value` back into its token. The parser then reads
+a multiline string like any other.
+
+The margin is the whitespace before the closing `"""` when that line holds
+nothing else, and empty when it holds text too. For
 
 ```ascent
 fix s = """
@@ -280,15 +282,19 @@ fix s = """
   """
 ```
 
-the margin is 2, and the one `MSTR_PART_END` has the value `hello`.
+the margin is two spaces, and the one `MSTR_PART_END` has the value `hello`.
 `dedent()` applies these rules:
 
-- A line break right after the opening `"""` is dropped, and so is the
-  closing `"""`'s line when it holds only whitespace.
-- Every other line loses the margin, except text on the line of the opening
-  or the closing `"""`, which was never indented to match.
-- A blank line loses whatever whitespace it has, up to the margin. Any other
-  line indented less than the margin is L0006.
+- The closing `"""`'s line is dropped when it holds only whitespace, and
+  then a line break right after the opening `"""`. In that order, `"""`, a
+  line break and `  """` make an empty string.
+- Every other line must start with exactly the margin, and loses it. Text on
+  the line of the opening or the closing `"""` is exempt, since it was never
+  indented to match.
+- A blank line loses whatever whitespace it has, up to the margin's length.
+- A line whose leading whitespace is only a shorter start of the margin is
+  L0006. One whose whitespace differs from the margin's, such as a tab where
+  the margin has spaces, is L0012, whatever its length.
 - Escapes are decoded last, which is what tells a real line break from a
   `\n` escape. A pair that is no escape stays as written.
 
@@ -304,7 +310,8 @@ REPL, can still name the error. Some markers have no `ERROR` token:
 
 - An unclosed block comment (L0008) stays a `BLOCK_COMMENT`.
 - An unknown escape (L0009) sits inside a well-formed string piece.
-- An under-indented line (L0006) sits inside well-formed multiline pieces.
+- A line indented wrongly (L0006, L0012) sits inside well-formed multiline
+  pieces.
 - An unclosed `${` (L0007) gets no token of its own: its characters already
   belong to earlier tokens. A string piece left open inside it is an `ERROR`
   with code L0007.
