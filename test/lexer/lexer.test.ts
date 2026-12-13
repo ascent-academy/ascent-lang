@@ -241,6 +241,41 @@ describe('Lexer', () => {
   });
 });
 
+describe('Wrong quotes', () => {
+  it('reads text in single quotes as one L0010', () => {
+    assert.deepEqual(errorSpans("'Ann'"), { markers: [['L0010', 0, 5]], tokens: [[0, 5]] });
+  });
+
+  it('reads text in curly quotes as one L0010', () => {
+    for (const src of ['“hi”', '‘hi’', '”hi”', '’hi’']) {
+      assert.deepEqual(errorSpans(src), { markers: [['L0010', 0, 4]], tokens: [[0, 4]] }, src);
+    }
+  });
+
+  it('explains single, curly single and curly double quotes differently', () => {
+    const explain = (src: string) => {
+      const [marker] = new Lexer(src).tokenize().errorMarkers;
+      return marker && elaborate(marker, src).explanation;
+    };
+    const explanations = ["'Ann'", '‘Ann’', '“Ann”', '”Ann”'].map(explain);
+    assert.ok(explanations.every((text) => typeof text === 'string'));
+    assert.equal(new Set(explanations).size, 4);
+  });
+
+  it('reads a quote with no closing quote on its line as one character', () => {
+    const src = "x = 'a\ny";
+    assert.deepEqual(errorSpans(src).markers, [['L0010', 4, 5]]);
+    assert.deepEqual(
+      significant(src).filter((tok) => tok.kind === 'SLOT').map((tok) => tok.text),
+      ['x', 'a', 'y'],
+    );
+  });
+
+  it('leaves an apostrophe inside a "..." string alone', () => {
+    assert.deepEqual(errorSpans('"it\'s"').markers, []);
+  });
+});
+
 describe('Interpolation', () => {
   it('tokenizes a single hole as STR_PART, the hole tokens, then STR_PART_END', () => {
     assert.deepEqual(kinds('"Hi ${name}"'), [

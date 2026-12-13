@@ -106,3 +106,33 @@
         one that is hard to type, like \n for a new line. This \ is the last
         thing on its line, so there is no character for it to join with.
   example: { valid: '"C:\\Users"', invalid: '"C:\Users"' }
+
+- code: L0010
+  name: wrong-quotes
+  category: lexical
+  summary: "Text in quotes Ascent doesn't use, like 'Ann' or “Ann”."
+  message: "Ascent doesn't use these quotes for a String."
+  explanation: >-
+    A String in Ascent goes between straight double quotes, like "Ann".
+    Curly quotes such as ‘ ’ “ ” look similar but are different characters,
+    which a word processor or slides often type in place of straight ones.
+  # No fix: swapping the quotes is not certain, since the text between them
+  # may hold a " or a $ that a String reads differently.
+  variants:
+    - when: { startsWith: "'" }
+      explanation: >-
+        A String in Ascent goes between double quotes, like "Ann". Ascent
+        doesn't use single quotes for anything.
+      example: { valid: '"Ann"', invalid: "'Ann'" }
+    - when: { startsWith: "‘" }
+      explanation: >-
+        A String in Ascent goes between straight double quotes, like "Ann".
+        ‘ and ’ are curly single quotes, which a word processor or slides
+        often type in place of straight ones.
+      example: { valid: '"Ann"', invalid: "‘Ann’" }
+    - when: { startsWith: "“" }
+      explanation: >-
+        A String in Ascent goes between straight double quotes, like "Ann".
+        “ and ” look like them but are curly quotes, which a word processor
+        or slides often type in place of straight ones.
+  example: { valid: '"Ann"', invalid: "“Ann”" }

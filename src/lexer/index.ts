@@ -6,6 +6,7 @@ import { Cursor, END_OF_INPUT } from './cursor.js';
 import { ESCAPES } from './escapes.js';
 import { resolveWord } from './keywords.js';
 import { matchSymbol } from './symbols.js';
+import { WRONG_QUOTES } from './quotes.js';
 
 export interface LexResult {
   tokens: Token[];
@@ -103,6 +104,10 @@ export class Lexer {
     if (ch === '"') {
       return this.openString();
     }
+    const close = WRONG_QUOTES.get(ch);
+    if (close !== undefined) {
+      return this.readWrongQuotes(close);
+    }
     if (ch === '}' && hole?.depth === 0) {
       return this.closeHole();
     }
@@ -167,6 +172,25 @@ export class Lexer {
       hole.depth--;
     }
     return this.token(kind, start);
+  }
+
+  private readWrongQuotes(close: string): Token {
+    const start = this.c.mark();
+    this.c.advance();
+    if (this.isAheadOnLine(close)) {
+      this.consumeWhile((ch) => ch !== close);
+      this.c.advance();
+    }
+    return this.error('L0010', start);
+  }
+
+  private isAheadOnLine(target: string): boolean {
+    for (let i = 0; this.c.peek(i) !== '\n' && this.c.peek(i) !== END_OF_INPUT; i++) {
+      if (this.c.peek(i) === target) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private openString(): Token {

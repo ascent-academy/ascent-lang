@@ -12,6 +12,7 @@ export type ErrorCode =
   | 'L0007'
   | 'L0008'
   | 'L0009'
+  | 'L0010'
   | 'N0001'
   | 'N0002'
   | 'N0003'
@@ -263,6 +264,46 @@ export const ERRORS: ErrorEntry[] = [
     "example": {
       "valid": "\"C:\\\\Users\"",
       "invalid": "\"C:\\Users\""
+    }
+  },
+  {
+    "code": "L0010",
+    "name": "wrong-quotes",
+    "category": "lexical",
+    "summary": "Text in quotes Ascent doesn't use, like 'Ann' or “Ann”.",
+    "message": "Ascent doesn't use these quotes for a String.",
+    "explanation": "A String in Ascent goes between straight double quotes, like \"Ann\". Curly quotes such as ‘ ’ “ ” look similar but are different characters, which a word processor or slides often type in place of straight ones.",
+    "variants": [
+      {
+        "when": {
+          "startsWith": "'"
+        },
+        "explanation": "A String in Ascent goes between double quotes, like \"Ann\". Ascent doesn't use single quotes for anything.",
+        "example": {
+          "valid": "\"Ann\"",
+          "invalid": "'Ann'"
+        }
+      },
+      {
+        "when": {
+          "startsWith": "‘"
+        },
+        "explanation": "A String in Ascent goes between straight double quotes, like \"Ann\". ‘ and ’ are curly single quotes, which a word processor or slides often type in place of straight ones.",
+        "example": {
+          "valid": "\"Ann\"",
+          "invalid": "‘Ann’"
+        }
+      },
+      {
+        "when": {
+          "startsWith": "“"
+        },
+        "explanation": "A String in Ascent goes between straight double quotes, like \"Ann\". “ and ” look like them but are curly quotes, which a word processor or slides often type in place of straight ones."
+      }
+    ],
+    "example": {
+      "valid": "\"Ann\"",
+      "invalid": "“Ann”"
     }
   },
   {
