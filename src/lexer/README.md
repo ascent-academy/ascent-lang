@@ -105,7 +105,9 @@ then build the token from that start with `token()`
 
 Columns count UTF-16 code units, not characters: an emoji advances the
 column by 2. This matches the default position encoding of the Language
-Server Protocol and is deliberate, not a bug.
+Server Protocol and is deliberate, not a bug. The one exception is a byte
+order mark at the start of the source, which `matchByteOrderMark()` consumes
+without moving the column ([Trivia](#trivia)).
 
 ## The main loop
 
@@ -134,6 +136,7 @@ four steps:
 | letter or `_`            | `readWord`             | a keyword, `SLOT`, `TYPE_NAME` |
 | leading `.` then a digit | `readLeadingDotNumber` | error L0003                    |
 | `"`                      | `openString`           | string tokens                  |
+| `'` or a curly quote     | `readWrongQuotes`      | error L0010                    |
 | `}` that closes a hole   | `closeHole`            | the rest of the string         |
 | anything else            | `readSymbol`           | an operator or punctuation     |
 
@@ -143,6 +146,10 @@ Whitespace, line comments (`# ...`) and block comments (`#[ ... ]#`, which
 nest) become `WHITESPACE`, `LINE_COMMENT` and `BLOCK_COMMENT` tokens rather
 than being skipped. Keeping them lets a syntax highlighter colour the whole
 source from the tokens alone, using `syntaxClass` from `token.ts`.
+
+Some editors save UTF-8 with a byte order mark, U+FEFF, as the first
+character. There it is a `WHITESPACE` token that takes no column, so
+positions match what the editor shows. Anywhere else it is L0001.
 
 The parser never sees trivia: `TokenStream`
 ([`../parser/token-stream.ts`](../parser/token-stream.ts)) drops it with
@@ -182,6 +189,11 @@ parser can put the hole's expression between the pieces:
 - `STR_PART_END` - text up to the closing `"`.
 
 `"hello"` has no holes, so it is one `STR_PART_END` with the value `hello`.
+
+Text in other quotes, `'...'` or curly ones, is not a string.
+`readWrongQuotes` reads it as one `ERROR` (L0010), up to the closing quote
+that `WRONG_QUOTES` ([`quotes.ts`](quotes.ts)) pairs with the opening one, if
+that is on the same line, and otherwise only the opening quote.
 
 Each piece starts at its first character: the opening `"` for the first
 piece, and the `}` that closed the hole before it for the others.
