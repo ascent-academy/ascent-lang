@@ -4,16 +4,9 @@ import type { RuntimeValue } from '../interpreter.js';
 import { PRELUDE_ASYNC_RESULT } from '../interpreter/values.js';
 import { typeToString, functionType } from '../types/types.js';
 
-// A Task's result type for display: a user async call's Task carries the
-// function it will apply ('fn.result'); a builtin prompt Task carries no
-// function, so its result type comes from the fixed prelude table instead;
-// an async stdlib export's Task carries its own 'resultType' directly.
 const taskResultType = (value: Extract<RuntimeValue, { type: 'Task' }>) =>
   'fn' in value ? value.fn.result : 'builtin' in value ? PRELUDE_ASYNC_RESULT[value.builtin] : value.resultType;
 
-// How a 'match' arm's pattern shows in the AST dump — the constant it compares
-// against, a variant tag (with its bound fields), or 'else'. Shared by both
-// printers (this one and typed-printer).
 export const patternLabel = (pattern: Pattern): string => {
   switch (pattern.kind) {
     case 'elsePattern': return 'else';
@@ -34,10 +27,6 @@ export const patternLabel = (pattern: Pattern): string => {
   }
 };
 
-// A 'with' update path shown as a skeleton for the AST dump — a leading field
-// bare ('users'), later fields dotted ('.address'), each index step as '[]'
-// (its expression printed as a child). Shared by both printers; the untyped and
-// typed step shapes agree on the `kind`/`field` fields this reads.
 export const pathSkeleton = (path: readonly ({ kind: 'field'; field: string } | { kind: 'index' })[]): string => {
   let out = '';
   path.forEach((step, i) => {
@@ -62,15 +51,9 @@ const formatTypeExpr = (te: TypeExpr): string => {
   }
 };
 
-// A type in a postfix-tight position — an Optional's element ('?') or either side
-// of an 'orfail' — must be parenthesized when it's a loose 'orfail' Result (or a
-// greedily-right Fn type), so '(Int orfail String)?' round-trips instead of
-// collapsing to the differently-grouped 'Int orfail String?'. Mirrors typeToString.
 const postfixType = (te: TypeExpr): string =>
   te.kind === 'ResultType' || te.kind === 'FnType' ? `(${formatTypeExpr(te)})` : formatTypeExpr(te);
 
-// Returns the node as a list of lines so callers can prefix them with
-// branch characters (├─, └─) when embedding inside a parent node.
 const exprLines = (expr: Expr): string[] => {
   switch (expr.kind) {
     case 'literal':
@@ -151,8 +134,6 @@ const exprLines = (expr: Expr): string[] => {
       const baseLines = branch(exprLines(expr.base), false);
       const updateLines = expr.updates.flatMap((u, i) => {
         const last = i === expr.updates.length - 1;
-        // Show the path skeleton, then each index step's expression, then the
-        // value — so a computed '[i]' isn't lost from the dump.
         const indexLines = u.path
           .filter((s): s is Extract<typeof s, { kind: 'index' }> => s.kind === 'index')
           .flatMap(s => branch([chalk.dim('[index]'), ...branch(exprLines(s.index), true)], false));
@@ -235,8 +216,6 @@ const exprLines = (expr: Expr): string[] => {
   }
 };
 
-// Prefixes a child's lines with tree-drawing characters.
-// Used by parent nodes (Binary, Unary, …) when they are added.
 export const branch = (lines: string[], isLast: boolean): string[] => {
   const head = chalk.dim(isLast ? '└─ ' : '├─ ');
   const body = chalk.dim(isLast ? '   ' : '│  ');
@@ -247,8 +226,6 @@ export const formatExpr = (expr: Expr): string => {
   return exprLines(expr).join('\n');
 };
 
-// Same line-list shape as exprLines, for the same reason: a block needs
-// to embed a statement's lines and prefix them with tree-drawing chars.
 const stmtLines = (stmt: Statement): string[] => {
   switch (stmt.kind) {
     case 'fix':
@@ -320,19 +297,12 @@ export const formatValue = (value: RuntimeValue): string => {
     case 'Range':
       return chalk.yellow(`${value.lo}..${value.hi}`);
     case 'Record': {
-      // A zero-field variant (an enum case) shows as its bare name — the same
-      // braceless spelling it's written with (whitepaper §6).
       if (value.fields.size === 0) return chalk.cyan(value.name);
       const fields = Array.from(value.fields, ([name, v]) => `${name}: ${formatValue(v)}`).join(', ');
       return `${chalk.cyan(value.name)}{ ${fields} }`;
     }
-    // A function has no data to show — render its type (whitepaper §5: functions
-    // aren't Display, so this only surfaces in a value/AST dump, never in print
-    // or interpolation).
     case 'Function':
       return chalk.magenta(typeToString(functionType(value.params.map(p => p.type), value.result)));
-    // An inert task has no data to show — render its result type (whitepaper §8:
-    // a Task isn't Display, so this only surfaces in a value / AST dump).
     case 'Task':
       return chalk.magenta(`Task<${typeToString(taskResultType(value))}>`);
     case 'None':
