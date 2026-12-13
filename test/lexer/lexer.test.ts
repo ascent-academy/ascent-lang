@@ -434,6 +434,28 @@ describe('Multiline strings', () => {
     assert.deepEqual(chunks.map((tok) => tok.value), ['a ', '\nb']);
   });
 
+  it('points L0006 at the whole under-indented line', () => {
+    const [marker] = new Lexer('fix s = """\n    one\n  two\n    """;').tokenize().errorMarkers;
+    assert.deepEqual(
+      [marker?.code, marker?.span.start.line, marker?.span.start.column, marker?.span.end.line, marker?.span.end.column],
+      ['L0006', 3, 1, 3, 6],
+    );
+  });
+
+  it('reports each under-indented line on its own', () => {
+    const { errorMarkers } = new Lexer('"""\n    one\n  two\n  three\n    """').tokenize();
+    assert.deepEqual(errorMarkers.map((marker) => [marker.code, marker.span.start.line]), [['L0006', 3], ['L0006', 4]]);
+  });
+
+  it('finds the under-indented line after a hole', () => {
+    const { errorMarkers } = new Lexer('"""\n    ${x}\n  two\n    """').tokenize();
+    assert.deepEqual(errorMarkers.map((marker) => [marker.code, marker.span.start.line]), [['L0006', 3]]);
+  });
+
+  it('counts a CRLF pair as two characters in the span of an under-indented line', () => {
+    assert.deepEqual(errorSpans('"""\r\n    one\r\n  two\r\n    """').markers, [['L0006', 14, 19]]);
+  });
+
   it('reports L0006 from tokenize() alone', () => {
     const { errorMarkers } = new Lexer('"""\n    one\n  two\n    """').tokenize();
     assert.deepEqual(errorMarkers.map((marker) => marker.code), ['L0006']);

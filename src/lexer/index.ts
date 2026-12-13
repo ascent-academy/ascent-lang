@@ -15,7 +15,8 @@ export interface LexResult {
 }
 
 type StringMode = { kind: 'string'; start: Position };
-type MultilineMode = { kind: 'mstring'; start: Position; chunks: ValidToken[] };
+type MultilineChunk = { token: ValidToken; lineStarts: Position[] };
+type MultilineMode = { kind: 'mstring'; start: Position; chunks: MultilineChunk[] };
 type InterpMode = { kind: 'interp'; depth: number; start: Position };
 type LexMode = StringMode | MultilineMode | InterpMode;
 
@@ -240,6 +241,7 @@ export class Lexer {
 
   private readMultilineChunk(frame: MultilineMode): Token {
     const start = this.openChunk(frame, '"""');
+    const lineStarts = [this.c.mark()];
     let value = '';
     while (true) {
       const ch = this.c.peek();
@@ -251,31 +253,34 @@ export class Lexer {
         const margin = this.c.mark().column - 1;
         this.c.match('"""');
         this.modeStack.pop();
-        return this.finishMultiline(frame, this.token('MSTR_PART_END', start, value), margin);
+        return this.finishMultiline(frame, { token: this.token('MSTR_PART_END', start, value), lineStarts }, margin);
       }
       if (this.openHole()) {
         const part = this.token('MSTR_PART', start, value);
-        frame.chunks.push(part);
+        frame.chunks.push({ token: part, lineStarts });
         return part;
       }
-      if (ch === '\\') {
+      if (this.c.match('\r\n') || this.c.match('\n')) {
+        value += '\n';
+        lineStarts.push(this.c.mark());
+      } else if (ch === '\\') {
         value += '\\' + this.readEscape(frame);
       } else {
-        value += this.readMultilineChar();
+        value += this.c.advance();
       }
     }
   }
 
-  private finishMultiline(frame: MultilineMode, last: ValidToken, margin: number): ValidToken {
+  private finishMultiline(frame: MultilineMode, last: MultilineChunk, margin: number): ValidToken {
     const chunks = [...frame.chunks, last];
-    const { texts, errors } = dedent(chunks.map((chunk) => ({ raw: chunk.value, span: chunk.span })), margin);
-    chunks.forEach((chunk, i) => {
-      chunk.value = texts[i] ?? chunk.value;
+    const { texts, errors } = dedent(chunks.map(({ token, lineStarts }) => ({ raw: token.value, lineStarts })), margin);
+    chunks.forEach(({ token }, i) => {
+      token.value = texts[i] ?? token.value;
     });
     for (const error of errors) {
       this.report(error.code, error.span);
     }
-    return last;
+    return last.token;
   }
 
   private readEscape(frame: StringMode | MultilineMode): string {
@@ -296,10 +301,6 @@ export class Lexer {
 
   private atLineEnd(): boolean {
     return this.c.atEnd() || this.c.peek() === '\n' || (this.c.peek() === '\r' && this.c.peek(1) === '\n');
-  }
-
-  private readMultilineChar(): string {
-    return this.c.match('\r\n') ? '\n' : this.c.advance();
   }
 
   private openHole(): boolean {

@@ -1,10 +1,10 @@
 import type { ErrorCode } from '../errors/index.js';
-import type { Span } from './token.js';
+import type { Position, Span } from './token.js';
 import { ESCAPES } from './escapes.js';
 
 export interface RawChunk {
   raw: string;
-  span: Span;
+  lineStarts: Position[];
 }
 
 export interface DedentError {
@@ -20,10 +20,12 @@ export interface DedentResult {
 export function dedent(chunks: RawChunk[], margin: number): DedentResult {
   const errors: DedentError[] = [];
   const raws = chunks.map(c => c.raw);
+  const lineStarts = chunks.map(c => c.lineStarts);
 
   let atLineStart = false;
   if (raws.length > 0 && raws[0]!.startsWith('\n')) {
     raws[0] = raws[0]!.slice(1);
+    lineStarts[0] = lineStarts[0]!.slice(1);
     atLineStart = true;
   }
 
@@ -38,14 +40,13 @@ export function dedent(chunks: RawChunk[], margin: number): DedentResult {
   }
 
   const texts = raws.map((raw, i) => {
-    const span = chunks[i]!.span;
     const isLastChunk = i === raws.length - 1;
     const lines = raw.split('\n');
     const dedentedLines = lines.map((line, li) => {
       const isVeryLastLine = isLastChunk && li === lines.length - 1;
       if (isVeryLastLine && closingSharesLine) return line;
       const shouldDedent = li === 0 ? atLineStart : true;
-      return shouldDedent ? stripMargin(line, margin, span, errors) : line;
+      return shouldDedent ? stripMargin(line, margin, lineStarts[i]![li]!, errors) : line;
     });
     atLineStart = raw.endsWith('\n');
     return resolveEscapes(dedentedLines.join('\n'));
@@ -54,17 +55,22 @@ export function dedent(chunks: RawChunk[], margin: number): DedentResult {
   return { texts, errors };
 }
 
-const stripMargin = (line: string, margin: number, span: Span, errors: DedentError[]): string => {
+const stripMargin = (line: string, margin: number, start: Position, errors: DedentError[]): string => {
   if (line.trim() === '') {
     return line.length > margin ? line.slice(margin) : '';
   }
   const prefix = line.slice(0, margin);
   if (prefix.length < margin || prefix.trim() !== '') {
-    errors.push({ code: 'L0006', span });
+    errors.push({ code: 'L0006', span: spanOfLine(start, line) });
     return line;
   }
   return line.slice(margin);
 };
+
+const spanOfLine = (start: Position, line: string): Span => ({
+  start,
+  end: { offset: start.offset + line.length, line: start.line, column: start.column + line.length },
+});
 
 const resolveEscapes = (text: string): string => (
   text.replace(/\\(.)/gs, (pair: string, next: string) => ESCAPES.get(next) ?? pair)
