@@ -79,7 +79,7 @@ export function dedent(chunks: RawChunk[], margin: number): DedentResult {
     // starts at a fresh line exactly when this chunk's raw text ended in a
     // real newline — carried into the next chunk's li === 0 check above.
     atLineStart = raw.endsWith('\n');
-    return resolveEscapes(dedentedLines.join('\n'), span, errors);
+    return resolveEscapes(dedentedLines.join('\n'));
   });
 
   return { texts, errors };
@@ -104,22 +104,9 @@ const stripMargin = (line: string, margin: number, span: Span, errors: DedentErr
 };
 
 // Runs after stripMargin, so every '\n' that stripMargin saw was a real source
-// newline (the lexer copies escapes through raw, see readMultilineChunk).
-const resolveEscapes = (text: string, span: Span, errors: DedentError[]): string => {
-  let out = '';
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i]!;
-    if (ch !== '\\') {
-      out += ch;
-      continue;
-    }
-    i++;
-    const escaped = ESCAPES.get(text[i] ?? '');
-    if (escaped === undefined) {
-      errors.push({ code: 'L0001', span });
-    } else {
-      out += escaped;
-    }
-  }
-  return out;
-};
+// newline (the lexer copies escapes through raw, see readMultilineChunk). The
+// lexer has already reported any pair that is no escape (L0009); it passes
+// through unchanged.
+const resolveEscapes = (text: string): string => (
+  text.replace(/\\(.)/gs, (pair: string, next: string) => ESCAPES.get(next) ?? pair)
+);
