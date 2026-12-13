@@ -473,7 +473,7 @@ The fuzz test gained the curly quotes and U+FEFF as fragments, and its
 position check the mark's column rule. The `parse()` case for `'Ann'` is the
 snippet.
 
-### [ ] 12. Report a name with a non-ASCII letter as one error
+### [x] 12. Report a name with a non-ASCII letter as one error
 
 `fix počet = 1` reports L0001 on `č` and splits the name into `po` and `et`.
 The explanation says Ascent is built from letters, and `č` is one.
@@ -499,6 +499,11 @@ Tests:
 
 Done when: a file holding `fix počet = 1;` reports one error, underlining
 `počet`.
+
+Built differently: `isUnicodeLetter` tests `\p{L}` on one UTF-16 unit. A
+letter outside the Basic Multilingual Plane, like `𝑥`, is still L0001, and a
+combining mark still ends a word, so a decomposed `č` (`c` and U+030C) splits
+the name as before.
 
 ### [ ] 13. Reserve the words the whitepaper reserves
 
