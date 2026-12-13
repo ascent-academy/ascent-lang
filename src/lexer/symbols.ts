@@ -1,8 +1,8 @@
 import type { Cursor } from './cursor.js';
-import type { TokenKind } from './token.js';
+import type { ValidKind } from './token.js';
 
 // Longest first, so '**' is tried before '*'.
-export const SYMBOLS: ReadonlyArray<readonly [string, TokenKind]> = [
+export const SYMBOLS: ReadonlyArray<readonly [string, ValidKind]> = [
   ['**', 'STAR_STAR'],
   ['->', 'ARROW'],
   ['=>', 'FAT_ARROW'],
@@ -34,7 +34,7 @@ export const SYMBOLS: ReadonlyArray<readonly [string, TokenKind]> = [
   ['|', 'PIPE'],
 ];
 
-export const matchSymbol = (c: Cursor): TokenKind | null => {
+export const matchSymbol = (c: Cursor): ValidKind | null => {
   for (const [symbol, kind] of SYMBOLS) {
     if (c.match(symbol)) {
       return kind;

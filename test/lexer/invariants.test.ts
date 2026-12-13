@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { Lexer } from '../../src/lexer/index.js';
 import type { LexResult } from '../../src/lexer/index.js';
-import type { Position, Token } from '../../src/lexer/token.js';
+import type { Position, Span, Token } from '../../src/lexer/token.js';
+import type { Marker } from '../../src/errors/marker.js';
 
 const SEED = 20261212;
 const INPUT_COUNT = 20_000;
@@ -65,6 +66,19 @@ const assertTiling = (src: string, tokens: Token[], label: string): void => {
   assert.deepEqual(misplacedKinds, [], `${label}: kinds whose text is not their span`);
 };
 
+const contains = (outer: Span, inner: Span): boolean => (
+  outer.start.offset <= inner.start.offset && inner.end.offset <= outer.end.offset
+);
+
+const assertErrorCodes = (tokens: Token[], markers: Marker[], label: string): void => {
+  const uncovered = tokens.flatMap((tok) => (
+    tok.kind === 'ERROR' && !markers.some((marker) => marker.code === tok.code && contains(marker.span, tok.span))
+      ? [tok.span.start.offset]
+      : []
+  ));
+  assert.deepEqual(uncovered, [], `${label}: ERROR tokens with no marker of their code around them`);
+};
+
 const assertInvariants = (src: string): void => {
   const label = JSON.stringify(src);
   const { tokens, errorMarkers } = tokenize(src, label);
@@ -75,6 +89,7 @@ const assertInvariants = (src: string): void => {
   assert.deepEqual(eofIndexes, [tokens.length - 1], `${label}: EOF indexes`);
 
   assertTiling(src, tokens, label);
+  assertErrorCodes(tokens, errorMarkers, label);
 
   for (const { span: { start, end } } of [...tokens, ...errorMarkers]) {
     assert.ok(start.offset <= src.length && end.offset <= src.length, `${label}: span past the end`);

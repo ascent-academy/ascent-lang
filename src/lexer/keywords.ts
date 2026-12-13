@@ -1,9 +1,9 @@
 // Approved
 
-import type { TokenKind } from './token.js';
+import type { ValidKind } from './token.js';
 import { isUpper } from './chars.js';
 
-export const KEYWORDS: Map<string, TokenKind> = new Map([
+export const KEYWORDS: Map<string, ValidKind> = new Map([
   ['div', 'KW_DIV'],
   ['mod', 'KW_MOD'],
   ['and', 'KW_AND'],
@@ -32,14 +32,14 @@ export const KEYWORDS: Map<string, TokenKind> = new Map([
   ['from', 'KW_FROM'],
 ]);
 
-export const CONSTRUCTORS: Map<string, TokenKind> = new Map([
+export const CONSTRUCTORS: Map<string, ValidKind> = new Map([
   ['True', 'BOOL_LIT'],
   ['False', 'BOOL_LIT'],
   ['None', 'NONE_LIT'],
   ['Done', 'DONE_LIT'],
 ]);
 
-export const resolveWord = (word: string): TokenKind => {
+export const resolveWord = (word: string): ValidKind => {
   if (isUpper(word[0] ?? '')) {
     return CONSTRUCTORS.get(word) ?? 'TYPE_NAME';
   }

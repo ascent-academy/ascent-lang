@@ -1,5 +1,7 @@
 // Approved
 
+import type { ErrorCode } from '../errors/index.js';
+
 export type TokenKind =
   | 'INT_LIT'        // a sequence of decimal digits: 0, 42, 1000
   | 'FLOAT_LIT'      // a decimal number with a dot: 0.5, 3.14, 1.0
@@ -173,10 +175,22 @@ export interface Span {
   end: Position;
 }
 
-export interface Token {
-  kind: TokenKind;
+export type ValidKind = Exclude<TokenKind, 'ERROR'>;
+
+interface TokenFields {
   value: string;
   text: string;
   span: Span;
+}
+
+export interface ValidToken extends TokenFields {
+  kind: ValidKind;
   dedentMargin?: number;
 }
+
+export interface ErrorToken extends TokenFields {
+  kind: 'ERROR';
+  code: ErrorCode;
+}
+
+export type Token = ValidToken | ErrorToken;

@@ -67,6 +67,17 @@ describe('Lexer', () => {
     assert.deepEqual(kinds('2 * 3'), ['INT_LIT', 'STAR', 'INT_LIT', 'EOF']);
   });
 
+  it('puts the error code on the ERROR token', () => {
+    const codeOfFirst = (src: string) => {
+      const [tok] = new Lexer(src).tokenize().tokens;
+      return tok?.kind === 'ERROR' ? tok.code : tok?.kind;
+    };
+    assert.deepEqual(
+      ['$', '123abc', '.5', '"abc', '"""abc'].map(codeOfFirst),
+      ['L0001', 'L0002', 'L0003', 'L0004', 'L0005'],
+    );
+  });
+
   it('reports an error marker for an unrecognised character', () => {
     const { tokens, errorMarkers } = new Lexer('$').tokenize();
     assert.equal(tokens[0]?.kind, 'ERROR');
@@ -145,11 +156,10 @@ describe('Lexer', () => {
     ]);
   });
 
-  it('reports L0008 for a block comment unterminated at EOF', () => {
-    const toks = significant('1 #[ never closed');
-    assert.equal(toks[0]?.kind, 'INT_LIT');
-    assert.equal(toks[1]?.kind, 'EOF');
-    assert.equal(new Lexer('1 #[ never closed').tokenize().errorMarkers[0]?.code, 'L0008');
+  it('reports L0008 for a block comment unterminated at EOF, with no ERROR token', () => {
+    const { tokens, errorMarkers } = new Lexer('1 #[ never closed').tokenize();
+    assert.deepEqual(tokens.map((tok) => tok.kind), ['INT_LIT', 'WHITESPACE', 'BLOCK_COMMENT', 'EOF']);
+    assert.deepEqual(errorMarkers.map((marker) => marker.code), ['L0008']);
   });
 
   it('reports L0008 for a nested block comment missing its outer close', () => {

@@ -1,6 +1,6 @@
 import type { ErrorCode } from '../errors/index.js';
 import type { Marker } from '../errors/marker.js';
-import type { Position, Span, Token, TokenKind } from './token.js';
+import type { ErrorToken, Position, Span, Token, ValidKind, ValidToken } from './token.js';
 import { isDigit, isAlpha, isAlphaNum, isWhitespace } from './chars.js';
 import { Cursor, END_OF_INPUT } from './cursor.js';
 import { ESCAPES } from './escapes.js';
@@ -56,8 +56,7 @@ export class Lexer {
       return this.token('WHITESPACE', start);
     }
     if (this.c.match('#[')) {
-      this.skipBlockComment(start);
-      return this.token('BLOCK_COMMENT', start);
+      return this.readBlockComment(start);
     }
     if (this.c.peek() === '#') {
       this.consumeWhile((ch) => ch !== '\n' && ch !== END_OF_INPUT);
@@ -66,7 +65,7 @@ export class Lexer {
     return null;
   }
 
-  private skipBlockComment(start: Position): void {
+  private readBlockComment(start: Position): Token {
     let depth = 1;
     while (!this.c.atEnd()) {
       if (this.c.match('#[')) {
@@ -74,13 +73,14 @@ export class Lexer {
       } else if (this.c.match(']#')) {
         depth--;
         if (depth === 0) {
-          return;
+          return this.token('BLOCK_COMMENT', start);
         }
       } else {
         this.c.advance();
       }
     }
     this.report('L0008', this.c.spanFrom(start));
+    return this.token('BLOCK_COMMENT', start);
   }
 
   private readCode(hole: InterpMode | undefined): Token {
@@ -118,7 +118,7 @@ export class Lexer {
     const start = this.c.mark();
     this.consumeWhile(isDigit);
 
-    let kind: TokenKind = 'INT_LIT';
+    let kind: ValidKind = 'INT_LIT';
     if (this.c.peek() === '.' && isDigit(this.c.peek(1))) {
       this.c.advance();
       this.consumeWhile(isDigit);
@@ -243,7 +243,7 @@ export class Lexer {
     return this.nextToken();
   }
 
-  private token(kind: TokenKind, start: Position, value = this.c.slice(start)): Token {
+  private token(kind: ValidKind, start: Position, value = this.c.slice(start)): ValidToken {
     return { kind, value, text: this.c.slice(start), span: this.c.spanFrom(start) };
   }
 
@@ -251,9 +251,9 @@ export class Lexer {
     this.errorMarkers.push({ code, span });
   }
 
-  private error(code: ErrorCode, start: Position, markerStart = start): Token {
+  private error(code: ErrorCode, start: Position, markerStart = start): ErrorToken {
     this.report(code, this.c.spanFrom(markerStart));
-    return this.token('ERROR', start, '');
+    return { kind: 'ERROR', code, value: '', text: this.c.slice(start), span: this.c.spanFrom(start) };
   }
 
   private consumeWhile(pred: (ch: string) => boolean): void {
