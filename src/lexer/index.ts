@@ -55,6 +55,9 @@ export class Lexer {
 
   private readTrivia(): Token | null {
     const start = this.c.mark();
+    if (this.c.matchByteOrderMark()) {
+      return this.token('WHITESPACE', start);
+    }
     if (isWhitespace(this.c.peek())) {
       this.consumeWhitespace();
       return this.token('WHITESPACE', start);

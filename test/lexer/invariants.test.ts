@@ -13,7 +13,7 @@ const FRAGMENTS = [
   'a', 'x', 'T', '_', 'fix', '0', '7', '42',
   '+', '-', '*', '**', '/', '=', '==', '!', '!=', '<', '>=', '->', '?', '??', '|', ':', ',', ';',
   '(', ')', '[', ']',
-  'é', '😀', '‘', '’', '“', '”',
+  'é', '😀', '‘', '’', '“', '”', '\uFEFF',
 ];
 
 // mulberry32
@@ -38,7 +38,12 @@ const generateInputs = (): string[] => {
 const positionAt = (src: string, offset: number): Position => {
   const before = src.slice(0, offset);
   const lineStart = before.lastIndexOf('\n') + 1;
-  return { offset, line: before.split('\n').length, column: offset - lineStart + 1 };
+  const byteOrderMark = lineStart === 0 && before.startsWith('\uFEFF') ? 1 : 0;
+  return {
+    offset,
+    line: before.split('\n').length,
+    column: offset - lineStart + 1 - byteOrderMark,
+  };
 };
 
 const tokenize = (src: string, label: string): LexResult => {

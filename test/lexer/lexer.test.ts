@@ -3,6 +3,8 @@ import { Lexer } from '../../src/lexer/index.js';
 import { isTrivia, syntaxClass } from '../../src/lexer/token.js';
 import type { Span, TokenKind } from '../../src/lexer/token.js';
 import { elaborate } from '../../src/errors/elaborate.js';
+import { parse } from '../../src/parser/index.js';
+import { testCapabilities } from '../support/test-host.js';
 
 // The lexer is lossless, so its raw output carries whitespace/comment trivia.
 // These tests care about the significant tokens (what the parser sees, once
@@ -434,6 +436,24 @@ describe('Multiline strings', () => {
 });
 
 describe('Trivia', () => {
+  it('reads a leading byte order mark as whitespace that takes no column', () => {
+    const src = '\uFEFFfix x = 1';
+    const { tokens, errorMarkers } = new Lexer(src).tokenize();
+    assert.deepEqual(errorMarkers, []);
+    assert.equal(tokens[0]?.kind, 'WHITESPACE');
+    const fix = tokens.find((tok) => tok.kind === 'KW_FIX');
+    assert.deepEqual(fix?.span.start, { offset: 1, line: 1, column: 1 });
+    assert.equal(tokens.map((tok) => tok.text).join(''), src);
+  });
+
+  it('reports a byte order mark anywhere else as L0001', () => {
+    assert.deepEqual(errorSpans('fix\uFEFFx').markers, [['L0001', 3, 4]]);
+  });
+
+  it('parses a program that starts with a byte order mark', () => {
+    assert.deepEqual(parse('\uFEFF1 + 1', testCapabilities).diagnostics, []);
+  });
+
   it('emits a whitespace run as a single WHITESPACE token', () => {
     const raw = new Lexer('1  \t 2').tokenize().tokens.map((tok) => tok.kind);
     assert.deepEqual(raw, ['INT_LIT', 'WHITESPACE', 'INT_LIT', 'EOF']);

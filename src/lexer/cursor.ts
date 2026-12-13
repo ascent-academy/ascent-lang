@@ -4,6 +4,8 @@ import type { Position, Span } from './token.js';
 
 export const END_OF_INPUT = '';
 
+const BYTE_ORDER_MARK = '\uFEFF';
+
 export class Cursor {
   private src: string;
   private pos: number = 0;
@@ -31,6 +33,14 @@ export class Cursor {
       this.col++;
     }
     return ch;
+  }
+
+  public matchByteOrderMark(): boolean {
+    if (this.pos !== 0 || this.peek() !== BYTE_ORDER_MARK) {
+      return false;
+    }
+    this.pos++;
+    return true;
   }
 
   public atEnd(): boolean {
