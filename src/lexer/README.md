@@ -101,11 +101,13 @@ without moving the column ([Trivia](#trivia)).
 
 ## The main loop
 
-`tokenize()` calls `nextToken()` until it returns `EOF`. Each call scans one
-token and builds it with `token(kind, start)`, which takes the `span` from
-`start` to the cursor and the `text` from the source at that span. Each token
-starts where the previous one ended, so the tokens cover the source without
-gaps or overlaps. That is what makes the lexer lossless.
+`tokenize(src)` makes a `Lexer` for the source and calls its `nextToken()`
+until it returns `EOF`. A `Lexer` reads its source once, so the module keeps
+the class to itself. Each call scans one token and builds it with
+`token(kind, start)`, which takes the `span` from `start` to the cursor and
+the `text` from the source at that span. Each token starts where the previous
+one ended, so the tokens cover the source without gaps or overlaps. That is
+what makes the lexer lossless.
 
 [`index.ts`](index.ts) holds all the scanners. `nextToken()` picks one in
 four steps:

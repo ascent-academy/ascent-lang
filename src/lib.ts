@@ -27,9 +27,9 @@
 // The individual stages are also re-exported for tools that need
 // intermediate results (e.g. tokens, or the untyped AST):
 //
-//   const { tokens, errorMarkers } = new Lexer(src).tokenize();
+//   const { tokens, errorMarkers } = tokenize(src);
 //   const { program } = parseTokens(tokens);
-//   const { program: typedProgram } = typecheck(program!);
+//   const { program: typedProgram } = typecheck(program!, src, terminalHost.capabilities);
 
 export { tokenize } from './lexer/index.js';
 export type { LexResult } from './lexer/index.js';
