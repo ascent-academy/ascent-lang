@@ -552,7 +552,7 @@ unchanged. The `parse()` case is in `test/lexer/lexer.test.ts`. The docs
 commit also moves `dedent.ts`'s comments into the README, since the lexer
 keeps its explanations there.
 
-### [ ] 15. Point L0006 at the under-indented line
+### [x] 15. Point L0006 at the under-indented line
 
 `dedent()` knows only each chunk's span, so L0006 says "this line" while
 underlining the string's first line.
@@ -572,6 +572,13 @@ Tests:
 - `'"""\n    ${x}\n  two\n    """'`: L0006 on line 3.
 
 Done when: the rendered error shows line 3 of the program above.
+
+Built differently: `dedent()` takes where each of a chunk's lines starts,
+which the lexer records as it reads each line break, instead of the chunk's
+start. A CRLF pair is one character in the value but two in the source, so
+offsets counted along the value would drift. Reading line breaks this way
+replaces `readMultilineChar`. An extra test covers a CRLF file. No doc named
+the old span, so there is no docs commit.
 
 ### [ ] 16. Make the margin exact
 
