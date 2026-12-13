@@ -424,7 +424,7 @@ tests cover whitespace and CRLF before the break, and two nested holes.
 
 ## Learner-facing diagnostics
 
-### [ ] 11. Explain wrong quotes, invisible spaces and the byte order mark
+### [x] 11. Explain wrong quotes, invisible spaces and the byte order mark
 
 `'Ann'` gives two L0001 errors whose explanation is about symbols. Curly
 quotes pasted from slides do the same. A UTF-8 file saved with a byte order
@@ -464,6 +464,14 @@ Tests:
 - New `test/snippets/diagnostics/single-quotes.asc` expecting L0010.
 
 Done when: a file saved as UTF-8 with a byte order mark runs.
+
+Built differently: the quote pairs are `WRONG_QUOTES` in a new `quotes.ts`,
+where `’` and `”` close themselves. The base L0010 text covers curly quotes in
+general, which is what `’` and `”` openers get. L0010 has no fix:
+`lexical.yml` says why. The mark is consumed by `Cursor.matchByteOrderMark()`.
+The fuzz test gained the curly quotes and U+FEFF as fragments, and its
+position check the mark's column rule. The `parse()` case for `'Ann'` is the
+snippet.
 
 ### [ ] 12. Report a name with a non-ASCII letter as one error
 
