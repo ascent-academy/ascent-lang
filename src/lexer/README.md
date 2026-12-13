@@ -181,8 +181,10 @@ piece, and the `}` that closed the hole before it for the others.
 
 Escapes ([`escapes.ts`](escapes.ts)) are decoded into `value`; `text` keeps
 them as written. `\$` stands for a plain `$`, so `\${` is text, not a hole.
-An unknown escape is L0001, and a line break or the end of input before the
-closing `"` is L0004.
+`readEscape` checks each escape: a pair that is no escape, like `\q`, is
+L0009 on those two characters, both stay in `value`, and the string goes on.
+A line break or the end of input before the closing `"` is L0004, even right
+after a `\`.
 
 ## Interpolation
 
@@ -235,6 +237,9 @@ only report the same missing end again.
 - Escapes are not decoded and indentation is not removed. A `\` and the
   character after it are still read as a pair, so an escaped `"` or `$`
   cannot end the string or open a hole.
+- `readEscape` still checks each pair, so a pair that is no escape is L0009,
+  as in a `"..."` string. Since a line break is text here, a `\` right
+  before one is L0009 on the `\` alone.
 
 The last piece, `MSTR_PART_END`, carries `dedentMargin`: the number of
 characters before the closing `"""` on its line. For
@@ -258,9 +263,12 @@ indented less than the margin is L0006, which `dedent.ts` reports.
 On bad input the lexer records a `Marker` (`{ code, span }`) in
 `errorMarkers` and carries on. The bad characters usually become an `ERROR`
 token with the same `code`, so a tool that reads only the tokens, such as the
-REPL, can still name the error. An unclosed block comment (L0008) stays a
-`BLOCK_COMMENT`, and an unclosed `${` (L0007) gets no token: its characters
-already belong to earlier tokens.
+REPL, can still name the error. Some markers have no `ERROR` token:
+
+- An unclosed block comment (L0008) stays a `BLOCK_COMMENT`.
+- An unknown escape (L0009) sits inside a well-formed string piece.
+- An unclosed `${` (L0007) gets no token: its characters already belong to
+  earlier tokens.
 
 A marker is only a code and a location. The messages users read live in
 [`../errors/lexical.yml`](../errors/lexical.yml), and `elaborate()`
