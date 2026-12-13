@@ -3,7 +3,7 @@ import type { Expr, Block, BinaryOp, UnaryOp, TemplatePart, FieldInit, WithUpdat
 import type { TokenStream } from './token-stream.js';
 import { parseBlock, parseIf, parseMatch } from './stmt.js';
 import { parseTypeExpr, parseFnParam } from './type-expr.js';
-import { dedent, type RawChunk } from './dedent.js';
+import { dedent, type RawChunk } from '../lexer/dedent.js';
 
 // ---- Pratt parsing ----------------------------------------------------
 //

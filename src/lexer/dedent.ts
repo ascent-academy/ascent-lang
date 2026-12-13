@@ -1,6 +1,6 @@
 import type { ErrorCode } from '../errors/index.js';
-import type { Span } from '../lexer/token.js';
-import { ESCAPES } from '../lexer/escapes.js';
+import type { Span } from './token.js';
+import { ESCAPES } from './escapes.js';
 
 // A multiline """..."""  string's raw text, collected chunk by chunk while
 // parsing (src/parser/expr.ts parseMultilineStringTemplate) — `raw` is
