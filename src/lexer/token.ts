@@ -13,7 +13,7 @@ export type TokenKind =
   | 'BOOL_LIT'       // True or False
   | 'NONE_LIT'       // None
   | 'DONE_LIT'       // Done — the unit constructor
-  | 'SLOT'           // a lowercase-starting identifier — a binding name
+  | 'SLOT'           // an identifier starting with a lowercase letter or '_' — a binding name
   | 'PLUS'           // '+' — addition operator
   | 'MINUS'          // '-' — subtraction operator
   | 'STAR'           // '*' — multiplication operator
@@ -57,7 +57,7 @@ export type TokenKind =
   | 'GT_EQ'          // '>=' — greater than or equal to
   | 'ARROW'          // '->' — separates a 'match' arm's pattern from its result, and a 'Fn(...) -> R' type's result
   | 'FAT_ARROW'      // '=>' — introduces a function's single-expression body ('fn(x): Int => e')
-  | 'DOT'            // '.' — method call operator
+  | 'DOT'            // '.' — field access and method calls, as in 'p.name' and 'xs.length()'
   | 'DOTDOT'         // '..' — the half-open range operator, as in '0..n'
   | 'COMMA'          // ',' — separates items in a list or arguments in a function call
   | 'SEMICOLON'      // ';' — statement terminator
