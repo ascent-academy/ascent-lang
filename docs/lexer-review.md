@@ -765,3 +765,4 @@ hand-written lexer at more length than the v0.1 whitepaper's §12.
 5. `token.ts`, `cursor.ts`, `chars.ts` and `keywords.ts` start with an
    `// Approved` line, and this plan edits all four. The lines also ship in
    the npm package. Keep them, renew them per step, or drop them?
+   Decided 2026-12-14: drop them. No file in the repository has one now.
