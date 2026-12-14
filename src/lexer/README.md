@@ -1,7 +1,9 @@
 # Lexer
 
 The lexer turns Ascent source text into tokens for the parser. It is the
-first stage of the pipeline:
+first stage of the pipeline, and it is written by hand rather than generated,
+for the reasons in [whitepaper
+§12](../../docs/ascent-whitepaper.md#12-implementation--build-path):
 
 ```text
 source -> lexer -> tokens -> parser -> typechecker -> interpreter
@@ -51,7 +53,22 @@ npx tsx src/dbg.ts lex example.asc
 Each line gives where a token starts, its kind and its `text`. A string
 piece also shows its decoded `value`, and an `ERROR` token its `code`. Any
 errors follow on stderr, and the command then exits with 1. Edit
-`example.asc` to try other input. Two guarantees shape everything below:
+`example.asc` to try other input.
+
+To try one line at a time, `npm run dev` starts the REPL. It prints the
+tokens of every line typed, leaving out trivia, then the line's tree and
+result:
+
+```text
+> 1 + 2;
+[INT_LIT "1"]  ·  [PLUS "+"]  ·  [INT_LIT "2"]  ·  [SEMICOLON ";"]
+Binary +: Int
+├─ Lit 1: Int
+└─ Lit 2: Int
+=> 3
+```
+
+Two guarantees shape everything below:
 
 - **Total:** every input tokenizes. Bad input becomes an `ERROR` token and
   lexing continues; the lexer never throws.
@@ -80,8 +97,8 @@ carries the `code` of its error ([Errors](#errors)).
 It moves forward one character at a time, tracking line and column:
 
 - `peek(n)` looks `n` characters ahead. Past the end it returns
-  `END_OF_INPUT`, the empty string, which no character equals: a U+0000 in
-  the source is an ordinary character.
+  `END_OF_INPUT`, the empty string. No character equals it, so the end
+  marker is out of band: a U+0000 in the source is an ordinary character.
 - `advance()` consumes one character and returns it. At the end it returns
   `END_OF_INPUT` and does not move, so no span reaches past the source.
 - `match(str)` consumes `str` only if it comes next, and reports whether it
@@ -172,8 +189,9 @@ other letter, like `počet`, is one `ERROR` (L0011). Otherwise `resolveWord`
 - Otherwise: a keyword such as `fix` or `if`, or else a `SLOT`.
 
 **Symbols.** `matchSymbol` ([`symbols.ts`](symbols.ts)) tries each entry of
-`SYMBOLS` in order. Longer symbols come first, so `**` wins over `*`. A
-character that matches no entry is an `ERROR` (L0001).
+`SYMBOLS` in order. Longer symbols come first, so `**` wins over `*`: the
+lexer takes the longest symbol that matches, the rule known as maximal munch.
+A character that matches no entry is an `ERROR` (L0001).
 
 ## Strings
 
@@ -204,7 +222,8 @@ after a `\`. [Interpolation](#interpolation) covers a string inside a hole.
 ## Interpolation
 
 A space or `#` is text inside a string but code inside a `${ }` hole. The
-lexer tracks where it is with a stack of modes, `modeStack`:
+lexer tracks where it is with `modeStack`, a stack of what are usually
+called lexer modes:
 
 - `string` - in the text of a `"..."` string.
 - `mstring` - in the text of a `"""..."""` string.
@@ -236,6 +255,10 @@ string.
 A hole may contain braces, as in `"${ if (x) { 1 } else { 2 } }"`.
 `interp.depth` counts them, and only a `}` at depth 0 closes the hole. Since
 modes stack, a hole may also contain a string with holes of its own.
+
+The lexer counts braces itself instead of asking the parser where a hole
+ends. That keeps it usable without a parser: a highlighter or
+`ascent-dbg lex` gets every token of a file that does not parse.
 
 A `"..."` string ends on its line, and so do its holes. At a line break or
 the end of input, `popSingleLineStrings` pops modes until the innermost open
