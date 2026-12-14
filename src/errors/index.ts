@@ -15,6 +15,9 @@ export type ErrorCode =
   | 'L0010'
   | 'L0011'
   | 'L0012'
+  | 'L0013'
+  | 'L0014'
+  | 'L0015'
   | 'N0001'
   | 'N0002'
   | 'N0003'
@@ -332,6 +335,42 @@ export const ERRORS: ErrorEntry[] = [
     "summary": "A line in a multiline String indented with other spaces or tabs than its closing \"\"\".",
     "message": "This line's indentation doesn't match the closing \"\"\".",
     "explanation": "In a multiline String, the spaces and tabs before the closing \"\"\" are removed from the start of every line, so each line has to begin with exactly those. This line begins with a different mix of spaces and tabs, which can look the same on screen."
+  },
+  {
+    "code": "L0013",
+    "name": "one-line-multiline-string",
+    "category": "lexical",
+    "summary": "A multiline String (\"\"\") that starts and ends on the same line.",
+    "message": "A multiline String can't start and end on the same line.",
+    "explanation": "A String written with \"\"\" is a multiline String. Its text starts on the line after the opening \"\"\", and the closing \"\"\" goes on a line of its own below the text. A String that fits on one line is written with \", like \"hello\". To put a \" inside one, write \\\", like \"She said \\\"hi\\\".\"",
+    "example": {
+      "valid": "\"hello\"",
+      "invalid": "\"\"\"hello\"\"\""
+    }
+  },
+  {
+    "code": "L0014",
+    "name": "text-after-opening-quotes",
+    "category": "lexical",
+    "summary": "Text on the same line as the opening \"\"\" of a multiline String.",
+    "message": "The text of a multiline String starts on the line after the opening \"\"\".",
+    "explanation": "In a multiline String, the opening \"\"\" ends its line, and the text starts on the next one. That way every line of the text is indented the same way, and the spaces and tabs before the closing \"\"\" are removed from the start of each one.",
+    "example": {
+      "valid": "fix poem = \"\"\"\n    Roses are red,\n    Ascent is small.\n    \"\"\";",
+      "invalid": "fix poem = \"\"\"Roses are red,\n    Ascent is small.\n    \"\"\";"
+    }
+  },
+  {
+    "code": "L0015",
+    "name": "text-before-closing-quotes",
+    "category": "lexical",
+    "summary": "Text on the same line as the closing \"\"\" of a multiline String.",
+    "message": "The closing \"\"\" of a multiline String needs a line of its own.",
+    "explanation": "In a multiline String, the spaces and tabs before the closing \"\"\" are removed from the start of every line, so only spaces and tabs can come before it on its line. The text ends on the line above, and the line break between the text and the closing \"\"\" isn't part of the String.",
+    "example": {
+      "valid": "fix poem = \"\"\"\n    Roses are red,\n    Ascent is small.\n    \"\"\";",
+      "invalid": "fix poem = \"\"\"\n    Roses are red,\n    Ascent is small.\"\"\";"
+    }
   },
   {
     "code": "N0001",
