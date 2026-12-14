@@ -705,7 +705,7 @@ suite.
 Built differently: `SYNTAX_CLASSES` is now exported, read-only, so the tests
 can list every kind with a given class.
 
-### [ ] 20. Rename for meaning and name the concepts in the README
+### [x] 20. Rename for meaning and name the concepts in the README
 
 Some names say less than they could, two `TokenKind` comments are
 inaccurate, and the README never uses the terms a reader would search for.
@@ -733,6 +733,12 @@ Tests:
 
 Done when: `grep -n "this\.c\." src/lexer/index.ts` prints nothing, and the
 README's example output matches a fresh run.
+
+Built differently: `matchSymbol`'s parameter `c` became `cursor` too.
+"Trying it out" still leads with `ascent-dbg lex`, which shows every token
+with its position; `npm run dev` follows it, for trying one line at a time.
+The link goes to §12 of `docs/ascent-whitepaper.md`, which argues for the
+hand-written lexer at more length than the v0.1 whitepaper's §12.
 
 ## Open questions
 
