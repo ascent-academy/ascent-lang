@@ -9,7 +9,7 @@ export type SyntaxClass =
   | 'plain'
   | 'error';
 
-const SYNTAX_CLASSES: Record<TokenKind, SyntaxClass | null> = {
+export const SYNTAX_CLASSES: Readonly<Record<TokenKind, SyntaxClass | null>> = {
   INT_LIT: 'literal',
   FLOAT_LIT: 'literal',
   STR_PART: 'literal',
