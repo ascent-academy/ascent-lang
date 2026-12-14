@@ -3,7 +3,7 @@
 import type { ValidKind } from './token.js';
 import { isUpper } from './chars.js';
 
-export const KEYWORDS: Map<string, ValidKind> = new Map([
+export const KEYWORDS: ReadonlyMap<string, ValidKind> = new Map([
   ['div', 'KW_DIV'],
   ['mod', 'KW_MOD'],
   ['and', 'KW_AND'],
@@ -32,7 +32,7 @@ export const KEYWORDS: Map<string, ValidKind> = new Map([
   ['from', 'KW_FROM'],
 ]);
 
-export const CONSTRUCTORS: Map<string, ValidKind> = new Map([
+export const CONSTRUCTORS: ReadonlyMap<string, ValidKind> = new Map([
   ['True', 'BOOL_LIT'],
   ['False', 'BOOL_LIT'],
   ['None', 'NONE_LIT'],
