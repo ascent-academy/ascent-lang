@@ -1,5 +1,3 @@
-// Approved
-
 export const isDigit = (ch: string): boolean => ch >= '0' && ch <= '9';
 
 export const isWordStart = (ch: string): boolean =>

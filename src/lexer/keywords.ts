@@ -1,5 +1,3 @@
-// Approved
-
 import type { ValidKind } from './token.js';
 import { isUpper } from './chars.js';
 

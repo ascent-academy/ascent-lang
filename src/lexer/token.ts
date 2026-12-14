@@ -1,5 +1,3 @@
-// Approved
-
 import type { ErrorCode } from '../errors/index.js';
 import type { Span } from '../span.js';
 
