@@ -755,6 +755,9 @@ hand-written lexer at more length than the v0.1 whitepaper's §12.
    L0015, and a string on one line is L0013.
 3. Step 16: is a tab-versus-space mismatch a new code (L0012, as planned) or
    a variant of L0006?
+   Decided 2026-12-14: keep L0012. Its message names the spaces and tabs of
+   the line and of the closing `"""`, and the terminal renderer expands tabs
+   so the underline lines up.
 4. After step 14 the parser treats `MSTR_PART` and `STR_PART` alike. Should
    the two multiline kinds merge into the single-line ones?
 5. `token.ts`, `cursor.ts`, `chars.ts` and `keywords.ts` start with an

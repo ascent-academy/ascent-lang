@@ -350,7 +350,9 @@ REPL, can still name the error. Some markers have no `ERROR` token:
   belong to earlier tokens. A string piece left open inside it is an `ERROR`
   with code L0007.
 
-A marker is only a code and a location. The messages users read live in
+A marker is a code and a location. An L0012 marker also carries `data`, the
+words that name the spaces and tabs of the line and of the margin, such as
+`a tab` and `4 spaces`. The messages users read live in
 [`../errors/lexical.yml`](../errors/lexical.yml), and `elaborate()`
 ([`../errors/elaborate.ts`](../errors/elaborate.ts)) fills them in.
 `parse()` ([`../parser/index.ts`](../parser/index.ts)) elaborates lexer
