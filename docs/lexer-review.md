@@ -745,6 +745,9 @@ hand-written lexer at more length than the v0.1 whitepaper's §12.
 1. Step 10 makes a line break inside a hole of a single-line string an error.
    `"${` + line break + `1` + line break + `}"` is valid today and evaluates
    to `1`. Is that the intended rule?
+   Decided 2026-12-14: keep it. A hole that a line break ends gets one L0007,
+   and the lexer resumes its string at the hole's `}`, so the closing line
+   gets no second error.
 2. Step 16: when the closing `"""` shares its line with text, the plan strips
    nothing. Swift makes it an error instead. Which should Ascent do?
    Decided 2026-12-14: Swift's full rule. Both `"""` stand on lines of their

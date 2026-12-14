@@ -146,6 +146,7 @@ four steps:
 | leading `.` then a digit | `readLeadingDotNumber` | error L0003                    |
 | `"`                      | `openString`           | string tokens                  |
 | `'` or a curly quote     | `readWrongQuotes`      | error L0010                    |
+| `}` of an ended hole     | `closeAbandonedHole`   | string tokens or `RBRACE`      |
 | `}` that closes a hole   | `closeHole`            | the rest of the string         |
 | anything else            | `readSymbol`           | an operator or punctuation     |
 
@@ -267,6 +268,13 @@ from the `${` of the innermost hole it popped, otherwise L0004 from the
 opening `"`. In `print("total: ${total");` the `"` after `total` opens a
 string inside the hole, and the line break ends both with one L0007 on
 `${total");`. Whitespace in such a hole stops before the break.
+
+A line break in the hole's own code, as in `print("Total: ${` followed by a
+line break, usually means its `}` comes on a later line. `endHoleAtLineEnd`
+keeps the ended hole as `abandonedHole`, and braces in the code that
+follows count toward it. At its `}`, if a `"` follows on that line,
+`closeAbandonedHole` puts the string back, so `}");` reads as the string's
+last piece instead of a second error. Otherwise that `}` is an `RBRACE`.
 
 A hole in a `"""` string spans lines like any code. One still open at the
 end of input is L0007, from `readEof`.
