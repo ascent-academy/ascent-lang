@@ -14,8 +14,6 @@ export const SYNTAX_CLASSES: Readonly<Record<TokenKind, SyntaxClass | null>> = {
   FLOAT_LIT: 'literal',
   STR_PART: 'literal',
   STR_PART_END: 'literal',
-  MSTR_PART: 'literal',
-  MSTR_PART_END: 'literal',
   BOOL_LIT: 'type',
   NONE_LIT: 'type',
   DONE_LIT: 'type',

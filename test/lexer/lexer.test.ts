@@ -424,15 +424,15 @@ describe('Interpolation', () => {
     ];
     for (const [src, marker] of cases) {
       assert.deepEqual(errorSpans(src).markers, [marker], src);
-      assert.deepEqual(kinds(src).slice(-3), ['STR_PART_END', 'MSTR_PART_END', 'EOF'], src);
+      assert.deepEqual(kinds(src).slice(-3), ['STR_PART_END', 'STR_PART_END', 'EOF'], src);
     }
   });
 });
 
 describe('Multiline strings', () => {
-  it('tokenizes an empty multiline string as one MSTR_PART_END', () => {
+  it('tokenizes an empty multiline string as one STR_PART_END', () => {
     const [tok] = tokenize('"""\n"""').tokens;
-    assert.equal(tok?.kind, 'MSTR_PART_END');
+    assert.equal(tok?.kind, 'STR_PART_END');
     assert.equal(tok?.value, '');
   });
 
@@ -442,7 +442,7 @@ describe('Multiline strings', () => {
 
   it('keeps a real newline as ordinary content, not a stop condition', () => {
     const [tok] = tokenize('"""\na\nb\n"""').tokens;
-    assert.equal(tok?.kind, 'MSTR_PART_END');
+    assert.equal(tok?.kind, 'STR_PART_END');
     assert.equal(tok?.value, 'a\nb');
   });
 
@@ -465,7 +465,7 @@ describe('Multiline strings', () => {
 
   it('strips the margin of the closing """ from the value', () => {
     const [tok] = tokenize('"""\n    hi\n    """').tokens;
-    assert.equal(tok?.kind, 'MSTR_PART_END');
+    assert.equal(tok?.kind, 'STR_PART_END');
     assert.equal(tok?.value, 'hi');
   });
 
@@ -532,7 +532,7 @@ describe('Multiline strings', () => {
   });
 
   it('strips the margin from each chunk around a hole', () => {
-    const chunks = significant('"""\n  a ${x}\n  b\n  """').filter((tok) => tok.kind.startsWith('MSTR'));
+    const chunks = significant('"""\n  a ${x}\n  b\n  """').filter((tok) => tok.kind.startsWith('STR_PART'));
     assert.deepEqual(chunks.map((tok) => tok.value), ['a ', '\nb']);
   });
 
@@ -570,17 +570,17 @@ describe('Multiline strings', () => {
   });
 
   it('tokenizes a hole inside a multiline string like a single-line one', () => {
-    assert.deepEqual(kinds('"""\nhi ${name}\n"""'), ['MSTR_PART', 'SLOT', 'MSTR_PART_END', 'EOF']);
+    assert.deepEqual(kinds('"""\nhi ${name}\n"""'), ['STR_PART', 'SLOT', 'STR_PART_END', 'EOF']);
   });
 
   it('resolves escapes in the value', () => {
     const [tok] = tokenize('"""\na\\nb\n"""').tokens;
-    assert.equal(tok?.kind, 'MSTR_PART_END');
+    assert.equal(tok?.kind, 'STR_PART_END');
     assert.equal(tok?.value, 'a\nb');
   });
 
   it('reports L0009 for an unknown escape in a multiline string', () => {
-    assert.deepEqual(kinds('"""\na\\qb\n"""'), ['MSTR_PART_END', 'EOF']);
+    assert.deepEqual(kinds('"""\na\\qb\n"""'), ['STR_PART_END', 'EOF']);
     assert.deepEqual(errorSpans('"""\na\\qb\n"""').markers, [['L0009', 5, 7]]);
   });
 
@@ -591,13 +591,13 @@ describe('Multiline strings', () => {
   it('lets a hole in a multiline string span lines', () => {
     const src = '"""\n${\n x\n}\n"""';
     assert.deepEqual(errorSpans(src).markers, []);
-    assert.deepEqual(kinds(src), ['MSTR_PART', 'SLOT', 'MSTR_PART_END', 'EOF']);
+    assert.deepEqual(kinds(src), ['STR_PART', 'SLOT', 'STR_PART_END', 'EOF']);
   });
 
   it('ends a "..." string in a multiline hole at the line break, not the hole', () => {
     const src = '"""\n${ "a\n }\n"""';
     assert.deepEqual(errorSpans(src).markers, [['L0004', 7, 9]]);
-    assert.deepEqual(kinds(src), ['MSTR_PART', 'ERROR', 'MSTR_PART_END', 'EOF']);
+    assert.deepEqual(kinds(src), ['STR_PART', 'ERROR', 'STR_PART_END', 'EOF']);
   });
 
   it('reports L0005 and no L0006 for a multiline string unterminated at EOF', () => {
@@ -699,7 +699,7 @@ describe('Spans', () => {
   });
 
   it('starts the first multiline chunk at its opening quotes', () => {
-    const chunk = significant('fix s = """\n  hello\n  """').find((tok) => tok.kind === 'MSTR_PART_END');
+    const chunk = significant('fix s = """\n  hello\n  """').find((tok) => tok.kind === 'STR_PART_END');
     assert.deepEqual(chunk?.span.start, { offset: 8, line: 1, column: 9 });
   });
 
@@ -738,7 +738,7 @@ describe('End of input', () => {
 
   it('reads U+0000 in a multiline string as text', () => {
     const { tokens, errorMarkers } = tokenize('"""\na\0b\n"""');
-    assert.deepEqual(tokens.map((tok) => tok.kind), ['MSTR_PART_END', 'EOF']);
+    assert.deepEqual(tokens.map((tok) => tok.kind), ['STR_PART_END', 'EOF']);
     assert.deepEqual(errorMarkers, []);
   });
 
@@ -811,7 +811,7 @@ describe('Syntax classes', () => {
   });
 
   it('classes numbers and every string chunk as literal', () => {
-    for (const kind of ['INT_LIT', 'FLOAT_LIT', 'STR_PART', 'STR_PART_END', 'MSTR_PART', 'MSTR_PART_END'] as const) {
+    for (const kind of ['INT_LIT', 'FLOAT_LIT', 'STR_PART', 'STR_PART_END'] as const) {
       assert.equal(syntaxClass(kind), 'literal', kind);
     }
   });

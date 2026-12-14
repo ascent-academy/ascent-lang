@@ -171,7 +171,7 @@ function parseLiteralPattern(ts: TokenStream): LiteralPattern | null {
     ts.advance();
     return { kind: 'litPattern', valueType: 'Bool', value: tok.value === 'True', span: tok.span };
   }
-  if (tok.kind === 'STR_PART_END') {
+  if (isOneLineString(tok)) {
     ts.advance();
     return { kind: 'litPattern', valueType: 'String', value: tok.value, span: tok.span };
   }
@@ -479,7 +479,7 @@ function parseImport(ts: TokenStream): Statement | null {
   if (ts.expect('KW_FROM', 'S0040') === null) return null;
 
   const spec = ts.peek();
-  if (spec.kind !== 'STR_PART_END') {
+  if (!isOneLineString(spec)) {
     ts.report('S0041', spec.span);
     return null;
   }
@@ -492,4 +492,8 @@ function parseImport(ts: TokenStream): Statement | null {
     moduleSpan: spec.span,
     span: { start: importTok.span.start, end: spec.span.end },
   };
+}
+
+function isOneLineString(tok: Token): boolean {
+  return tok.kind === 'STR_PART_END' && !tok.text.startsWith('"""');
 }

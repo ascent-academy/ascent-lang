@@ -455,7 +455,7 @@ function parseFnBody(ts: TokenStream): Block | null {
 
 function parseStringTemplate(ts: TokenStream): Expr | null {
   const first = ts.advance();
-  if (endsString(first.kind)) {
+  if (first.kind === 'STR_PART_END') {
     return { kind: 'literal', valueType: 'String', value: first.value, span: first.span };
   }
 
@@ -476,18 +476,14 @@ function parseStringTemplate(ts: TokenStream): Expr | null {
     ts.advance();
     parts.push({ kind: 'text', value: chunk.value });
     end = chunk.span.end;
-    if (endsString(chunk.kind)) break;
+    if (chunk.kind === 'STR_PART_END') break;
   }
 
   return { kind: 'template', parts, span: { start, end } };
 }
 
 function isStringChunk(kind: TokenKind): boolean {
-  return kind === 'STR_PART' || kind === 'MSTR_PART' || endsString(kind);
-}
-
-function endsString(kind: TokenKind): boolean {
-  return kind === 'STR_PART_END' || kind === 'MSTR_PART_END';
+  return kind === 'STR_PART' || kind === 'STR_PART_END';
 }
 
 function parseCall(ts: TokenStream, callee: Token): Expr | null {

@@ -260,10 +260,10 @@ class Lexer {
       }
       if (this.cursor.match('"""')) {
         this.modeStack.pop();
-        return this.finishMultiline(frame, { token: this.token('MSTR_PART_END', start, value), lineStarts });
+        return this.finishMultiline(frame, { token: this.token('STR_PART_END', start, value), lineStarts });
       }
       if (this.openHole()) {
-        const part = this.token('MSTR_PART', start, value);
+        const part = this.token('STR_PART', start, value);
         frame.chunks.push({ token: part, lineStarts });
         return part;
       }

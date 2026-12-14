@@ -131,6 +131,11 @@ describe('Multiline strings (end-to-end)', () => {
     assert.deepEqual(errorCodes('fix s = """\n  a\\qb\n  """;\nfix t = $;'), ['L0009', 'L0001']);
   });
 
+  it('does not take a multiline String as a match pattern or a module name', () => {
+    assert.deepEqual(errorCodes('match "b" {\n  """\n  b\n  """ -> 1,\n  else -> 0\n};'), ['S0035']);
+    assert.deepEqual(errorCodes('import { min } from """\n  math\n  """;'), ['S0041']);
+  });
+
   it('reports L0005 for a multiline string unterminated at EOF', async () => {
     assert.deepEqual(errorCodes('"""abc'), ['L0005']);
   });

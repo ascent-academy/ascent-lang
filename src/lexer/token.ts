@@ -6,10 +6,8 @@ import type { Span } from '../span.js';
 export type TokenKind =
   | 'INT_LIT'        // a sequence of decimal digits: 0, 42, 1000
   | 'FLOAT_LIT'      // a decimal number with a dot: 0.5, 3.14, 1.0
-  | 'STR_PART'       // a chunk of string text immediately followed by '${' — an interpolation hole comes next
-  | 'STR_PART_END'   // a chunk of string text that runs to the closing '"' — the string ends here
-  | 'MSTR_PART'      // like STR_PART, but inside a multiline """..."""  string
-  | 'MSTR_PART_END'  // like STR_PART_END, but for """..."""
+  | 'STR_PART'       // a chunk of "..." or """...""" string text immediately followed by '${' — an interpolation hole comes next
+  | 'STR_PART_END'   // a chunk of string text that runs to the closing '"' or '"""' — the string ends here
   | 'BOOL_LIT'       // True or False
   | 'NONE_LIT'       // None
   | 'DONE_LIT'       // Done — the unit constructor
