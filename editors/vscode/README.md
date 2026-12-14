@@ -56,8 +56,9 @@ code --install-extension ascent-lang-0.1.0.vsix
 ## Upgrade path: semantic tokens
 
 For exact coloring that reuses the real lexer instead of regex approximations,
-add a `DocumentSemanticTokensProvider` that calls `Lexer.tokenize()` and maps
-`syntaxClass(kind)` (see [`src/lexer/token.ts`](../../src/lexer/token.ts)) to VS
-Code semantic token types. That turns this into a full TypeScript extension with
+add a `DocumentSemanticTokensProvider` that calls `tokenize(src)` and maps
+`syntaxClass(kind)` (see
+[`src/lexer/syntax-class.ts`](../../src/lexer/syntax-class.ts)) to VS Code
+semantic token types. That turns this into a full TypeScript extension with
 an `activate()` entry point, but the token→color mapping is already a one-liner
 in the codebase.
