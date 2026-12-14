@@ -675,7 +675,7 @@ Built differently: the grep prints one line, `tokenize` itself in
 
 ## Hardening and docs
 
-### [ ] 19. Guard the keyword and symbol tables
+### [x] 19. Guard the keyword and symbol tables
 
 Adding a keyword touches `TokenKind`, `SYNTAX_CLASSES` and `KEYWORDS`, and
 only the second is checked by the compiler. `SYMBOLS` matches longest-first
@@ -701,6 +701,9 @@ Tests:
 
 Done when: moving `['*', 'STAR']` above `['**', 'STAR_STAR']` fails the
 suite.
+
+Built differently: `SYNTAX_CLASSES` is now exported, read-only, so the tests
+can list every kind with a given class.
 
 ### [ ] 20. Rename for meaning and name the concepts in the README
 
