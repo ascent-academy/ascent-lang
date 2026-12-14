@@ -512,6 +512,19 @@ describe('Multiline strings', () => {
     }
   });
 
+  it('names the spaces and tabs of the line and of the margin in L0012', () => {
+    const cases: [string, Record<string, string>][] = [
+      ['"""\n\thello\n    """', { line: 'a tab', margin: '4 spaces' }],
+      ['"""\n    hello\n\t"""', { line: '4 spaces', margin: 'a tab' }],
+      ['"""\n\t\thello\n  """', { line: '2 tabs', margin: '2 spaces' }],
+      ['"""\n  \t  hello\n\t  """', { line: '2 spaces, a tab and then 2 spaces', margin: 'a tab and then 2 spaces' }],
+      ['"""\n hello\n  """', { line: 'an unusual space', margin: '2 spaces' }],
+    ];
+    for (const [src, data] of cases) {
+      assert.deepEqual(tokenize(src).errorMarkers.map((marker) => marker.data), [data], src);
+    }
+  });
+
   it('still exempts a blank line from the margin', () => {
     const src = '"""\n\tone\n\n\ttwo\n\t"""';
     assert.equal(tokenize(src).tokens[0]?.value, 'one\n\ntwo');

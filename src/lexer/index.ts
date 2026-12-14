@@ -285,9 +285,7 @@ class Lexer {
       token.value = texts[i] ?? token.value;
     });
     const source = this.cursor.slice(frame.start);
-    for (const error of [...checkDelimiterLines(source, this.cursor.spanFrom(frame.start)), ...errors]) {
-      this.report(error.code, error.span);
-    }
+    this.errorMarkers.push(...checkDelimiterLines(source, this.cursor.spanFrom(frame.start)), ...errors);
     return last.token;
   }
 

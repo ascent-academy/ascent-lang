@@ -333,8 +333,8 @@ export const ERRORS: ErrorEntry[] = [
     "name": "mismatched-indentation",
     "category": "lexical",
     "summary": "A line in a multiline String indented with other spaces or tabs than its closing \"\"\".",
-    "message": "This line's indentation doesn't match the closing \"\"\".",
-    "explanation": "In a multiline String, the spaces and tabs before the closing \"\"\" are removed from the start of every line, so each line has to begin with exactly those. This line begins with a different mix of spaces and tabs, which can look the same on screen."
+    "message": "This line is indented with {line}, but the closing \"\"\" is indented with {margin}.",
+    "explanation": "In a multiline String, the spaces and tabs before the closing \"\"\" are removed from the start of every line, so each line has to begin with exactly those. Tabs and spaces can look the same on screen, but they are different characters."
   },
   {
     "code": "L0013",

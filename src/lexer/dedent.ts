@@ -1,4 +1,4 @@
-import type { ErrorCode } from '../errors/index.js';
+import type { Marker } from '../errors/marker.js';
 import type { Position, Span } from '../span.js';
 import { ESCAPES } from './escapes.js';
 
@@ -9,18 +9,13 @@ export interface RawChunk {
   lineStarts: Position[];
 }
 
-export interface DedentError {
-  code: ErrorCode;
-  span: Span;
-}
-
 export interface DedentResult {
   texts: string[];
-  errors: DedentError[];
+  errors: Marker[];
 }
 
 export function dedent(chunks: RawChunk[]): DedentResult {
-  const errors: DedentError[] = [];
+  const errors: Marker[] = [];
   const raws = chunks.map(c => c.raw);
   const lineStarts = chunks.map(c => c.lineStarts);
   const openingLength = blankOpeningLength(raws[0] ?? '');
@@ -60,12 +55,12 @@ export function dedent(chunks: RawChunk[]): DedentResult {
   return { texts, errors };
 }
 
-export const checkDelimiterLines = (source: string, span: Span): DedentError[] => {
+export const checkDelimiterLines = (source: string, span: Span): Marker[] => {
   const lines = source.split('\n');
   if (lines.length === 1) {
     return [{ code: 'L0013', span }];
   }
-  const errors: DedentError[] = [];
+  const errors: Marker[] = [];
   const opening = lines[0]!.slice(DELIMITER.length);
   if (opening.trim() !== '') {
     const start = shift(span.start, DELIMITER.length + indentOf(opening));
@@ -85,7 +80,7 @@ const blankOpeningLength = (raw: string): number | null => {
 
 const indentOf = (line: string): number => line.length - line.trimStart().length;
 
-const stripMargin = (line: string, margin: string, start: Position, errors: DedentError[]): string => {
+const stripMargin = (line: string, margin: string, start: Position, errors: Marker[]): string => {
   if (line.trim() === '') {
     return line.length > margin.length ? line.slice(margin.length) : '';
   }
@@ -93,8 +88,27 @@ const stripMargin = (line: string, margin: string, start: Position, errors: Dede
     return line.slice(margin.length);
   }
   const indent = line.slice(0, indentOf(line));
-  errors.push({ code: margin.startsWith(indent) ? 'L0006' : 'L0012', span: spanOfLine(start, line) });
+  const span = spanOfLine(start, line);
+  if (margin.startsWith(indent)) {
+    errors.push({ code: 'L0006', span });
+  } else {
+    errors.push({ code: 'L0012', span, data: { line: describeBlanks(indent), margin: describeBlanks(margin) } });
+  }
   return line;
+};
+
+const BLANK_NAMES: ReadonlyMap<string, readonly [string, string]> = new Map([
+  [' ', ['a space', 'spaces']],
+  ['\t', ['a tab', 'tabs']],
+]);
+
+const describeBlanks = (blanks: string): string => {
+  const runs = (blanks.match(/(.)\1*/gs) ?? []).map((run) => {
+    const [one, many] = BLANK_NAMES.get(run[0]!) ?? ['an unusual space', 'unusual spaces'];
+    return run.length === 1 ? one : `${run.length} ${many}`;
+  });
+  const last = runs.pop() ?? '';
+  return runs.length === 0 ? last : `${runs.join(', ')} and then ${last}`;
 };
 
 const spanOfLine = (start: Position, line: string): Span => ({ start, end: shift(start, line.length) });

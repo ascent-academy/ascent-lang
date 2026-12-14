@@ -116,6 +116,11 @@ describe('Multiline strings (end-to-end)', () => {
     assert.deepEqual(errorCodes(src), ['L0006']);
   });
 
+  it('says in L0012 what the line and the closing """ are indented with', () => {
+    const [diagnostic] = parse('"""\n    line one\n\tline two\n    """', testCapabilities).diagnostics;
+    assert.equal(diagnostic?.message, 'This line is indented with a tab, but the closing """ is indented with 4 spaces.');
+  });
+
   it('points a type error at the opening """ of a multiline string', () => {
     const [diagnostic] = parse('fix n: Int = """\n  x\n  """;', testCapabilities).diagnostics;
     assert.equal(diagnostic?.code, 'T0001');
