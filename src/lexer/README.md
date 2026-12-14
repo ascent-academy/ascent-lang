@@ -291,8 +291,18 @@ The `mstring` mode keeps every piece it returns. At the closing `"""`,
 writes each piece's final `value` back into its token. The parser then reads
 a multiline string like any other.
 
-The margin is the whitespace before the closing `"""` when that line holds
-nothing else, and empty when it holds text too. For
+As in Swift, both `"""` stand on lines of their own. `checkDelimiterLines`,
+also in `dedent.ts`, reads the string's source and reports text beside
+either:
+
+- L0013 when the string starts and ends on one line, as in `"""hi"""`,
+  instead of L0014 and L0015.
+- L0014 on the text after the opening `"""`. Spaces and tabs there are
+  allowed.
+- L0015 from the first character on the closing line that is not a space or
+  tab to the end of the `"""`.
+
+The margin is the whitespace before the closing `"""`. For
 
 ```ascent
 fix s = """
@@ -303,12 +313,10 @@ fix s = """
 the margin is two spaces, and the one `MSTR_PART_END` has the value `hello`.
 `dedent()` applies these rules:
 
-- The closing `"""`'s line is dropped when it holds only whitespace, and
-  then a line break right after the opening `"""`. In that order, `"""`, a
-  line break and `  """` make an empty string.
-- Every other line must start with exactly the margin, and loses it. Text on
-  the line of the opening or the closing `"""` is exempt, since it was never
-  indented to match.
+- The text is the lines between the two `"""` lines. The line break that
+  ends the opening line and the one that starts the closing line are not
+  part of it, so `"""`, a line break and `  """` make an empty string.
+- Every line must start with exactly the margin, and loses it.
 - A blank line loses whatever whitespace it has, up to the margin's length.
 - A line whose leading whitespace is only a shorter start of the margin is
   L0006. One whose whitespace differs from the margin's, such as a tab where
@@ -328,8 +336,8 @@ REPL, can still name the error. Some markers have no `ERROR` token:
 
 - An unclosed block comment (L0008) stays a `BLOCK_COMMENT`.
 - An unknown escape (L0009) sits inside a well-formed string piece.
-- A line indented wrongly (L0006, L0012) sits inside well-formed multiline
-  pieces.
+- A line indented wrongly (L0006, L0012) and text beside a `"""` (L0013,
+  L0014, L0015) sit inside well-formed multiline pieces.
 - An unclosed `${` (L0007) gets no token of its own: its characters already
   belong to earlier tokens. A string piece left open inside it is an `ERROR`
   with code L0007.

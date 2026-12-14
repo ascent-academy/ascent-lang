@@ -747,6 +747,9 @@ hand-written lexer at more length than the v0.1 whitepaper's §12.
    to `1`. Is that the intended rule?
 2. Step 16: when the closing `"""` shares its line with text, the plan strips
    nothing. Swift makes it an error instead. Which should Ascent do?
+   Decided 2026-12-14: Swift's full rule. Both `"""` stand on lines of their
+   own: text after the opening one is L0014, text before the closing one is
+   L0015, and a string on one line is L0013.
 3. Step 16: is a tab-versus-space mismatch a new code (L0012, as planned) or
    a variant of L0006?
 4. After step 14 the parser treats `MSTR_PART` and `STR_PART` alike. Should

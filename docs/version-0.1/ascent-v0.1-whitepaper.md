@@ -98,7 +98,7 @@ The type lattice (`src/types/types.ts`) is: `Int`, `Float`, `Bool`, `String`, `N
 
 ### Strings — building and interpolation
 
-- **Multiline strings use `"""…"""`.** The **closing `"""`'s column sets the margin**, and that much leading whitespace is stripped from every line (Swift's rule, `L0006` when a line is under-indented); a newline immediately after the opening `"""` is dropped. `${}` interpolation is always-on here too — one uniform string model.
+- **Multiline strings use `"""…"""`.** The **closing `"""`'s column sets the margin**, and that much leading whitespace is stripped from every line (Swift's rule, `L0006` when a line is under-indented); both `"""` stand on lines of their own, so the text starts on the line after the opening one (`L0013`, `L0014` or `L0015` when text shares a line with either). `${}` interpolation is always-on here too — one uniform string model.
 
   ```ascent
   fix poem = """
