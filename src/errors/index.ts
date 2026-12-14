@@ -245,7 +245,7 @@ export const ERRORS: ErrorEntry[] = [
     "category": "lexical",
     "summary": "A ${ hole inside a String has no closing }.",
     "message": "This ${ is missing its closing }.",
-    "explanation": "Inside a String, ${ starts a hole that puts a value into the text, and it needs a matching } to close it, like \"Hi ${name}\". This one has an opening ${ but no matching } after it. A String written with \" stays on one line, so a hole inside one has to close on that line too."
+    "explanation": "Inside a String, ${ starts a hole that puts a value into the text, and it needs a matching } to close it, like \"Hi ${name}\". This one has an opening ${ but no matching } after it. A String written with \" stays on one line, so a hole inside one has to close on that line too. A String written with \"\"\" can have a hole that spans lines."
   },
   {
     "code": "L0008",
