@@ -334,7 +334,7 @@ To add a keyword:
 To add an operator, do steps 1 and 2, then add its spelling to `SYMBOLS` in
 `symbols.ts`, above any shorter symbol it starts with.
 
-The tests live in two files, and `npm test` runs them with the rest of the
+The tests live in three files, and `npm test` runs them with the rest of the
 suite:
 
 - [`test/lexer/lexer.test.ts`](../../test/lexer/lexer.test.ts) checks token
@@ -342,3 +342,7 @@ suite:
 - [`test/lexer/invariants.test.ts`](../../test/lexer/invariants.test.ts)
   checks the two guarantees and the line and column of every span start on
   20,000 generated inputs, and prints any input that breaks them.
+- [`test/lexer/tables.test.ts`](../../test/lexer/tables.test.ts) checks the
+  tables against each other. It fails when a keyword or operator kind has no
+  row in `KEYWORDS` or `SYMBOLS`, or when a symbol sits below a shorter one it
+  starts with.
