@@ -34,9 +34,9 @@ export const SYMBOLS: ReadonlyArray<readonly [string, ValidKind]> = [
   ['|', 'PIPE'],
 ];
 
-export const matchSymbol = (c: Cursor): ValidKind | null => {
+export const matchSymbol = (cursor: Cursor): ValidKind | null => {
   for (const [symbol, kind] of SYMBOLS) {
-    if (c.match(symbol)) {
+    if (cursor.match(symbol)) {
       return kind;
     }
   }
