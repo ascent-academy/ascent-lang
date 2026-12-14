@@ -281,9 +281,9 @@ end of input is L0007, from `readEof`.
 
 ## Multiline strings
 
-`"""..."""` strings work the same way, with `mstring` mode and the tokens
-`MSTR_PART` and `MSTR_PART_END`. While `readMultilineChunk` scans a piece,
-its text stays raw:
+`"""..."""` strings work the same way, with `mstring` mode, and give the same
+`STR_PART` and `STR_PART_END` tokens. While `readMultilineChunk` scans a
+piece, its text stays raw:
 
 - Line breaks are text. A CRLF pair is one `\n`, so a file saved with
   Windows line endings gives the same string; `text` keeps both characters,
@@ -318,7 +318,7 @@ fix s = """
   """
 ```
 
-the margin is two spaces, and the one `MSTR_PART_END` has the value `hello`.
+the margin is two spaces, and the one `STR_PART_END` has the value `hello`.
 `dedent()` applies these rules:
 
 - The text is the lines between the two `"""` lines. The line break that

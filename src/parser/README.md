@@ -206,7 +206,7 @@ pattern; the checker reports the same for a construction such as `Red{}`.
 
 **Imports.** `import { a, b } from "mod"` brings in names, and
 `import mod from "mod"` binds the whole module. The module is a plain string:
-one with a `${ }` hole is S0041.
+one with a `${ }` hole, or one written with `"""`, is S0041.
 
 ### Match
 
@@ -222,7 +222,8 @@ separated by commas, and an arm's body is a block or an expression.
 | `Tag` or `Tag{ field, field: x }`  | `variantPattern` | a variant, binding its fields     |
 | `1`, `-2.5`, `True`, `"text"`      | `litPattern`     | that constant                     |
 
-A string with a `${ }` hole is no constant, so it is no pattern (S0035).
+A string with a `${ }` hole is no constant, so it is no pattern (S0035), and
+neither is one written with `"""`.
 
 ## Expressions
 
@@ -357,8 +358,8 @@ The lexer decides where a hole ends, so the hole's expression must end there
 too. If the token after it is no string piece, as in `"${ 1 2 }"`, that is
 S0014.
 
-A `"""..."""` string comes as `MSTR_PART` and `MSTR_PART_END` pieces, read
-the same way. The lexer has already removed the margin and decoded escapes
+A `"""..."""` string comes as the same `STR_PART` and `STR_PART_END` pieces,
+read the same way. The lexer has already removed the margin and decoded escapes
 ([lexer README](../lexer/README.md#multiline-strings)), so each piece's
 `value` is final.
 

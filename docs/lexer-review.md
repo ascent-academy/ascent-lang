@@ -760,6 +760,8 @@ hand-written lexer at more length than the v0.1 whitepaper's §12.
    so the underline lines up.
 4. After step 14 the parser treats `MSTR_PART` and `STR_PART` alike. Should
    the two multiline kinds merge into the single-line ones?
+   Decided 2026-12-14: merge them. A match pattern and an import's module
+   name still take only a String written with `"`.
 5. `token.ts`, `cursor.ts`, `chars.ts` and `keywords.ts` start with an
    `// Approved` line, and this plan edits all four. The lines also ship in
    the npm package. Keep them, renew them per step, or drop them?
