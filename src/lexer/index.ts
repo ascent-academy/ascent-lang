@@ -22,11 +22,13 @@ type MultilineChunk = { token: ValidToken; lineStarts: Position[] };
 type MultilineMode = { kind: 'mstring'; start: Position; chunks: MultilineChunk[] };
 type InterpMode = { kind: 'interp'; depth: number; start: Position };
 type LexMode = StringMode | MultilineMode | InterpMode;
+type AbandonedHole = { string: StringMode; depth: number; context: LexMode | undefined };
 
 class Lexer {
   private cursor: Cursor;
   private errorMarkers: Marker[] = [];
   private modeStack: LexMode[] = [];
+  private abandonedHole: AbandonedHole | undefined;
 
   public constructor(src: string) {
     this.cursor = new Cursor(src);
@@ -116,10 +118,14 @@ class Lexer {
     if (close !== undefined) {
       return this.readWrongQuotes(close);
     }
-    if (ch === '}' && hole?.depth === 0) {
+    const abandoned = this.abandonedHoleHere();
+    if (ch === '}' && abandoned?.depth === 0) {
+      return this.closeAbandonedHole(abandoned.string);
+    }
+    if (ch === '}' && abandoned === undefined && hole?.depth === 0) {
       return this.closeHole();
     }
-    return this.readSymbol(hole);
+    return this.readSymbol(abandoned ?? hole);
   }
 
   private readEof(hole: InterpMode | undefined): Token {
@@ -170,18 +176,18 @@ class Lexer {
     return this.token(resolveWord(word), start);
   }
 
-  private readSymbol(hole: InterpMode | undefined): Token {
+  private readSymbol(braces: { depth: number } | undefined): Token {
     const start = this.cursor.mark();
     const kind = matchSymbol(this.cursor);
     if (kind === null) {
       this.consumeCodePoint();
       return this.error('L0001', start);
     }
-    if (hole !== undefined && kind === 'LBRACE') {
-      hole.depth++;
+    if (braces !== undefined && kind === 'LBRACE') {
+      braces.depth++;
     }
-    if (hole !== undefined && kind === 'RBRACE') {
-      hole.depth--;
+    if (braces !== undefined && kind === 'RBRACE') {
+      braces.depth--;
     }
     return this.token(kind, start);
   }
@@ -320,8 +326,26 @@ class Lexer {
   }
 
   private endHoleAtLineEnd(hole: InterpMode): Token {
+    const string = this.modeStack.at(-2);
     this.popSingleLineStrings();
+    if (string?.kind === 'string') {
+      this.abandonedHole = { string, depth: hole.depth, context: this.modeStack.at(-1) };
+    }
     this.report('L0007', this.cursor.spanFrom(hole.start));
+    return this.nextToken();
+  }
+
+  private abandonedHoleHere(): AbandonedHole | undefined {
+    const abandoned = this.abandonedHole;
+    return abandoned !== undefined && abandoned.context === this.modeStack.at(-1) ? abandoned : undefined;
+  }
+
+  private closeAbandonedHole(string: StringMode): Token {
+    this.abandonedHole = undefined;
+    if (!this.isAheadOnLine('"')) {
+      return this.readSymbol(undefined);
+    }
+    this.modeStack.push(string);
     return this.nextToken();
   }
 

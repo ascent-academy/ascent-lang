@@ -83,4 +83,8 @@ describe('String interpolation (end-to-end)', () => {
   it('reports L0007 when an interpolation is never closed', async () => {
     assert.deepEqual(errorCodes('"hi ${name'), ['L0007']);
   });
+
+  it('reports only L0007 for a hole that spans lines', () => {
+    assert.deepEqual(errorCodes('fix n = 1;\nprint("Total: ${\n  n * 2\n}");'), ['L0007']);
+  });
 });

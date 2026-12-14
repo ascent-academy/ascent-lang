@@ -392,8 +392,40 @@ describe('Interpolation', () => {
     }
   });
 
-  it('reports L0007 for a hole in a "..." string that spans lines', () => {
-    assert.deepEqual(errorSpans('"${\n 1\n}"').markers, [['L0007', 1, 3], ['L0004', 8, 9]]);
+  it('reports one L0007 for a hole that spans lines and resumes the String at its }', () => {
+    const src = '"${\n 1\n}"';
+    assert.deepEqual(errorSpans(src).markers, [['L0007', 1, 3]]);
+    assert.deepEqual(kinds(src), ['STR_PART', 'INT_LIT', 'STR_PART_END', 'EOF']);
+  });
+
+  it('counts the braces of a hole a line break ended', () => {
+    const src = '"${if (c) {\n  1\n} else {\n  2\n}}"';
+    assert.deepEqual(errorSpans(src).markers, [['L0007', 1, 11]]);
+    assert.equal(kinds(src).at(-2), 'STR_PART_END');
+  });
+
+  it('leaves the } of a String inside the ended hole to that String', () => {
+    const src = '"a ${\n  "b ${x}"\n}"';
+    assert.deepEqual(errorSpans(src).markers, [['L0007', 3, 5]]);
+    assert.deepEqual(kinds(src), ['STR_PART', 'STR_PART', 'SLOT', 'STR_PART_END', 'STR_PART_END', 'EOF']);
+  });
+
+  it('reads the } of an ended hole as a brace when no " follows on its line', () => {
+    const src = '"a ${\n  1\n}\n"b"';
+    assert.deepEqual(errorSpans(src).markers, [['L0007', 3, 5]]);
+    assert.deepEqual(kinds(src), ['STR_PART', 'INT_LIT', 'RBRACE', 'STR_PART_END', 'EOF']);
+    assert.equal(significant(src).at(-2)?.value, 'b');
+  });
+
+  it('resumes a String whose hole a line break ended inside a hole of a """ string', () => {
+    const cases: [string, [string, number, number]][] = [
+      ['"""\n  ${ "a ${\n  x\n  }" }\n  """', ['L0007', 12, 14]],
+      ['"""\n  ${ "a ${ {\n  }\n  }" }\n  """', ['L0007', 12, 16]],
+    ];
+    for (const [src, marker] of cases) {
+      assert.deepEqual(errorSpans(src).markers, [marker], src);
+      assert.deepEqual(kinds(src).slice(-3), ['STR_PART_END', 'MSTR_PART_END', 'EOF'], src);
+    }
   });
 });
 
