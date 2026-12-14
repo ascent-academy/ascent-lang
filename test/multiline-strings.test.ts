@@ -69,8 +69,9 @@ describe('Multiline strings (end-to-end)', () => {
     assert.equal(await evalStr(src), 'outer\n  inner');
   });
 
-  it('keeps content on the same line as an opening delimiter with no leading newline', async () => {
-    assert.equal(await evalStr('"""hello\nworld"""'), 'hello\nworld');
+  it('reports text on either delimiter line, and a string on one line once', () => {
+    assert.deepEqual(errorCodes('fix s = """hello\nworld""";'), ['L0014', 'L0015']);
+    assert.deepEqual(errorCodes('fix s = """hello""";'), ['L0013']);
   });
 
   it('resolves escapes after dedent, including \\${ and \\"""', async () => {
@@ -116,7 +117,7 @@ describe('Multiline strings (end-to-end)', () => {
   });
 
   it('points a type error at the opening """ of a multiline string', () => {
-    const [diagnostic] = parse('fix n: Int = """x""";', testCapabilities).diagnostics;
+    const [diagnostic] = parse('fix n: Int = """\n  x\n  """;', testCapabilities).diagnostics;
     assert.equal(diagnostic?.code, 'T0001');
     assert.equal(diagnostic?.span.start.column, 14);
   });

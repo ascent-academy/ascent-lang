@@ -398,8 +398,8 @@ describe('Interpolation', () => {
 });
 
 describe('Multiline strings', () => {
-  it('tokenizes an empty """..."""  as one MSTR_PART_END', () => {
-    const [tok] = tokenize('""""""').tokens;
+  it('tokenizes an empty multiline string as one MSTR_PART_END', () => {
+    const [tok] = tokenize('"""\n"""').tokens;
     assert.equal(tok?.kind, 'MSTR_PART_END');
     assert.equal(tok?.value, '');
   });
@@ -409,24 +409,25 @@ describe('Multiline strings', () => {
   });
 
   it('keeps a real newline as ordinary content, not a stop condition', () => {
-    const [tok] = tokenize('"""a\nb"""').tokens;
+    const [tok] = tokenize('"""\na\nb\n"""').tokens;
     assert.equal(tok?.kind, 'MSTR_PART_END');
     assert.equal(tok?.value, 'a\nb');
   });
 
   it('reads CRLF as one line break in the value and keeps both in the text', () => {
-    const { tokens } = tokenize('"""a\r\nb"""');
+    const src = '"""\r\na\r\nb\r\n"""';
+    const { tokens } = tokenize(src);
     assert.equal(tokens[0]?.value, 'a\nb');
-    assert.equal(tokens.map((tok) => tok.text).join(''), '"""a\r\nb"""');
+    assert.equal(tokens.map((tok) => tok.text).join(''), src);
   });
 
   it('keeps a lone CR in the value', () => {
-    const [tok] = tokenize('"""a\rb"""').tokens;
+    const [tok] = tokenize('"""\na\rb\n"""').tokens;
     assert.equal(tok?.value, 'a\rb');
   });
 
   it('reads a backslash before CRLF like one before LF', () => {
-    const [tok] = tokenize('"""a\\\r\nb"""').tokens;
+    const [tok] = tokenize('"""\na\\\r\nb\n"""').tokens;
     assert.equal(tok?.value, 'a\\\nb');
   });
 
@@ -436,10 +437,31 @@ describe('Multiline strings', () => {
     assert.equal(tok?.value, 'hi');
   });
 
-  it('strips no margin when the closing """ shares its line with text', () => {
-    const src = '"""\n  hello\n  world"""';
-    assert.equal(tokenize(src).tokens[0]?.value, '  hello\n  world');
-    assert.deepEqual(errorSpans(src).markers, []);
+  it('reports L0013 for a multiline string that starts and ends on one line', () => {
+    assert.deepEqual(errorSpans('"""hello"""').markers, [['L0013', 0, 11]]);
+    assert.deepEqual(errorSpans('""""""').markers, [['L0013', 0, 6]]);
+  });
+
+  it('reports L0014 on the text after the opening """', () => {
+    assert.deepEqual(errorSpans('"""Roses \n  are\n  """').markers, [['L0014', 3, 8]]);
+    assert.deepEqual(errorSpans('"""  ${x}\n"""').markers, [['L0014', 5, 9]]);
+  });
+
+  it('reports L0015 from the text before the closing """ to its end', () => {
+    assert.deepEqual(errorSpans('"""\n  hello\n  world"""').markers, [['L0015', 14, 22]]);
+    assert.deepEqual(errorSpans('"""\n  ${\n  x }"""').markers, [['L0015', 11, 17]]);
+  });
+
+  it('reports L0014 and L0015 for text on both delimiter lines', () => {
+    assert.deepEqual(errorSpans('"""a\nb"""').markers, [['L0014', 3, 4], ['L0015', 5, 9]]);
+  });
+
+  it('allows spaces and tabs after the opening """ and leaves them out of the value', () => {
+    for (const src of ['""" \t\n  hi\n  """', '"""  \r\n  hi\r\n  """']) {
+      assert.equal(tokenize(src).tokens[0]?.value, 'hi', src);
+      assert.deepEqual(errorSpans(src).markers, [], src);
+    }
+    assert.equal(tokenize('"""  \n  """').tokens[0]?.value, '');
   });
 
   it('drops a closing line of only whitespace right after the opening """', () => {
@@ -503,33 +525,33 @@ describe('Multiline strings', () => {
   });
 
   it('tokenizes a hole inside a multiline string like a single-line one', () => {
-    assert.deepEqual(kinds('"""hi ${name}"""'), ['MSTR_PART', 'SLOT', 'MSTR_PART_END', 'EOF']);
+    assert.deepEqual(kinds('"""\nhi ${name}\n"""'), ['MSTR_PART', 'SLOT', 'MSTR_PART_END', 'EOF']);
   });
 
   it('resolves escapes in the value', () => {
-    const [tok] = tokenize(String.raw`"""a\nb"""`).tokens;
+    const [tok] = tokenize('"""\na\\nb\n"""').tokens;
     assert.equal(tok?.kind, 'MSTR_PART_END');
     assert.equal(tok?.value, 'a\nb');
   });
 
   it('reports L0009 for an unknown escape in a multiline string', () => {
-    assert.deepEqual(kinds('"""a\\qb"""'), ['MSTR_PART_END', 'EOF']);
-    assert.deepEqual(errorSpans('"""a\\qb"""').markers, [['L0009', 4, 6]]);
+    assert.deepEqual(kinds('"""\na\\qb\n"""'), ['MSTR_PART_END', 'EOF']);
+    assert.deepEqual(errorSpans('"""\na\\qb\n"""').markers, [['L0009', 5, 7]]);
   });
 
   it('reports L0009 on a backslash before a line break in a multiline string', () => {
-    assert.deepEqual(errorSpans('"""a\\\nb"""').markers, [['L0009', 4, 5]]);
+    assert.deepEqual(errorSpans('"""\na\\\nb\n"""').markers, [['L0009', 5, 6]]);
   });
 
   it('lets a hole in a multiline string span lines', () => {
-    const src = '"""${\n x\n}"""';
+    const src = '"""\n${\n x\n}\n"""';
     assert.deepEqual(errorSpans(src).markers, []);
     assert.deepEqual(kinds(src), ['MSTR_PART', 'SLOT', 'MSTR_PART_END', 'EOF']);
   });
 
   it('ends a "..." string in a multiline hole at the line break, not the hole', () => {
-    const src = '"""${ "a\n }"""';
-    assert.deepEqual(errorSpans(src).markers, [['L0004', 6, 8]]);
+    const src = '"""\n${ "a\n }\n"""';
+    assert.deepEqual(errorSpans(src).markers, [['L0004', 7, 9]]);
     assert.deepEqual(kinds(src), ['MSTR_PART', 'ERROR', 'MSTR_PART_END', 'EOF']);
   });
 
@@ -670,7 +692,7 @@ describe('End of input', () => {
   });
 
   it('reads U+0000 in a multiline string as text', () => {
-    const { tokens, errorMarkers } = tokenize('"""a\0b"""');
+    const { tokens, errorMarkers } = tokenize('"""\na\0b\n"""');
     assert.deepEqual(tokens.map((tok) => tok.kind), ['MSTR_PART_END', 'EOF']);
     assert.deepEqual(errorMarkers, []);
   });
@@ -703,13 +725,14 @@ describe('Losslessness', () => {
     '"${ if (x) { 1 } else { 2 } }"',
     '"outer ${ "inner" } end"',
     '"""\n  multi\n  line\n  """',
-    '"""hi ${who}"""',
+    '"""\nhi ${who}\n"""',
     // Error-producing inputs: the lexer must still cover every character.
     '$',
     '.5',
     '123abc',
     '"unterminated',
     '"abc\ndef"',
+    '"""hi ${who}"""',
     String.raw`"\q"`,
     '"hi ${name',
     '"""abc',

@@ -4,7 +4,7 @@ import type { Position, Span } from '../span.js';
 import type { ErrorToken, Token, ValidKind, ValidToken } from './token.js';
 import { isDigit, isWordStart, isWordChar, isUnicodeLetter, isWhitespace } from './chars.js';
 import { Cursor, END_OF_INPUT } from './cursor.js';
-import { dedent } from './dedent.js';
+import { checkDelimiterLines, dedent } from './dedent.js';
 import { ESCAPES } from './escapes.js';
 import { resolveWord } from './keywords.js';
 import { matchSymbol } from './symbols.js';
@@ -278,7 +278,8 @@ class Lexer {
     chunks.forEach(({ token }, i) => {
       token.value = texts[i] ?? token.value;
     });
-    for (const error of errors) {
+    const source = this.cursor.slice(frame.start);
+    for (const error of [...checkDelimiterLines(source, this.cursor.spanFrom(frame.start)), ...errors]) {
       this.report(error.code, error.span);
     }
     return last.token;

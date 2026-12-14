@@ -2,6 +2,8 @@ import type { ErrorCode } from '../errors/index.js';
 import type { Position, Span } from '../span.js';
 import { ESCAPES } from './escapes.js';
 
+const DELIMITER = '"""';
+
 export interface RawChunk {
   raw: string;
   lineStarts: Position[];
@@ -21,6 +23,7 @@ export function dedent(chunks: RawChunk[]): DedentResult {
   const errors: DedentError[] = [];
   const raws = chunks.map(c => c.raw);
   const lineStarts = chunks.map(c => c.lineStarts);
+  const openingLength = blankOpeningLength(raws[0] ?? '');
 
   let margin = '';
   let closingSharesLine = true;
@@ -35,8 +38,8 @@ export function dedent(chunks: RawChunk[]): DedentResult {
   }
 
   let atLineStart = false;
-  if (raws.length > 0 && raws[0]!.startsWith('\n')) {
-    raws[0] = raws[0]!.slice(1);
+  if (openingLength !== null) {
+    raws[0] = raws[0]!.slice(openingLength + 1);
     lineStarts[0] = lineStarts[0]!.slice(1);
     atLineStart = true;
   }
@@ -57,6 +60,31 @@ export function dedent(chunks: RawChunk[]): DedentResult {
   return { texts, errors };
 }
 
+export const checkDelimiterLines = (source: string, span: Span): DedentError[] => {
+  const lines = source.split('\n');
+  if (lines.length === 1) {
+    return [{ code: 'L0013', span }];
+  }
+  const errors: DedentError[] = [];
+  const opening = lines[0]!.slice(DELIMITER.length);
+  if (opening.trim() !== '') {
+    const start = shift(span.start, DELIMITER.length + indentOf(opening));
+    errors.push({ code: 'L0014', span: { start, end: shift(start, opening.trim().length) } });
+  }
+  const closing = lines.at(-1)!;
+  if (closing.slice(0, -DELIMITER.length).trim() !== '') {
+    errors.push({ code: 'L0015', span: { start: shift(span.end, indentOf(closing) - closing.length), end: span.end } });
+  }
+  return errors;
+};
+
+const blankOpeningLength = (raw: string): number | null => {
+  const lineBreak = raw.indexOf('\n');
+  return lineBreak !== -1 && raw.slice(0, lineBreak).trim() === '' ? lineBreak : null;
+};
+
+const indentOf = (line: string): number => line.length - line.trimStart().length;
+
 const stripMargin = (line: string, margin: string, start: Position, errors: DedentError[]): string => {
   if (line.trim() === '') {
     return line.length > margin.length ? line.slice(margin.length) : '';
@@ -64,14 +92,17 @@ const stripMargin = (line: string, margin: string, start: Position, errors: Dede
   if (line.startsWith(margin)) {
     return line.slice(margin.length);
   }
-  const indent = line.slice(0, line.length - line.trimStart().length);
+  const indent = line.slice(0, indentOf(line));
   errors.push({ code: margin.startsWith(indent) ? 'L0006' : 'L0012', span: spanOfLine(start, line) });
   return line;
 };
 
-const spanOfLine = (start: Position, line: string): Span => ({
-  start,
-  end: { offset: start.offset + line.length, line: start.line, column: start.column + line.length },
+const spanOfLine = (start: Position, line: string): Span => ({ start, end: shift(start, line.length) });
+
+const shift = (position: Position, columns: number): Position => ({
+  offset: position.offset + columns,
+  line: position.line,
+  column: position.column + columns,
 });
 
 const resolveEscapes = (text: string): string => (
